@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Signal | Neeram</title>
+<meta name="description" content="A third-person mystery on the Indian coast. Follow Meera through the lost hour in Neeram.">
+<meta name="theme-color" content="#081722">
+<link rel="icon" href="./mark.svg">
+<link rel="preload" as="image" href="./assets/cover.jpg">
+<link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./title.css">
+<script defer src="./title.js"></script>
+</head>
+<body class="at-title">
+<div id="titleScreen">
+ <div class="scenery"></div><div class="wash"></div>
+ <div class="wordmark">
+  <div class="carrier" aria-hidden="true"><i></i><svg viewBox="0 0 112 34"><path d="M1 17h16l3-3 4 6 5-8 4 10 4-5h4l3-9 4 19 6-25 5 30 4-23 5 14 4-9 4 3h5l3-5 5 10 4-7 3 2h15"/></svg><i></i></div>
+  <h1>The Last <span>Signal</span></h1>
+  <div class="tag">Every night, Neeram forgets an hour.<br>Only Meera remembers.</div>
+  <div id="choices">
+   <button id="begin"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="currentColor" stroke="none"/></svg>Play game</button>
+   <div class="secondary">
+    <button id="resumeGame"><svg viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3.5 2"/></svg>Load game</button>
+    <button id="bindings"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5m4 0h.5m4 0h.5m4 0h.5M5 12h.5m4 0h.5m4 0h.5m4 0h.5M8 15h8"/></svg>Controls</button>
+   </div>
+  </div>
+  <div id="starting" hidden role="status"><div id="phase"></div><progress id="progressBar" value="0" max="100"></progress><button id="retry" hidden>Try again</button></div>
+  <noscript>Enable JavaScript to play.</noscript>
+ </div>
+ <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+ <div class="place"><svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Neeram, India</div>
+ <a class="credit" href="credits.txt" target="_blank" rel="noopener">Credits</a>
+ <dialog id="help" aria-labelledby="helpHeading">
+  <h2 id="helpHeading">Controls</h2>
+  <button class="dismiss" aria-label="Close controls" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div class="keylist">
+   <div>Move <kbd>W A S D</kbd></div><div>Look around <kbd>Drag mouse</kbd></div>
+   <div>Run <kbd>Shift</kbd></div><div>Climb or brake <kbd>Space</kbd></div>
+   <div>Ride or dismount <kbd>E</kbd></div><div>Inspect or advance <kbd>F</kbd></div>
+   <div>Talk <kbd>T</kbd></div><div>Choose a reply <kbd>1 / 2</kbd></div>
+   <div>Map <kbd>M</kbd></div><div>Missions <kbd>B</kbd></div>
+   <div>Save or load <kbd>K</kbd></div><div>Picture quality <kbd>G</kbd></div>
+   <div>Weather <kbd>P</kbd></div><div>Photo mode <kbd>O</kbd></div>
+  </div>
+  <p>Use a keyboard and mouse or trackpad. At the radio shop, walk to the gold marker and press F to inspect the radio.</p>
+ </dialog>
+</div>
+<template id="world">
+<img alt="" hidden id="part0Jacket" data-file="assets/0-Jacket.jpg">
+<img alt="" hidden id="part0Braid" data-file="assets/0-Braid.png">
+<img alt="" hidden id="part0Brow" data-file="assets/0-Brow.png">
+<img alt="" hidden id="part0Lash" data-file="assets/0-Lash.png">
+<img alt="" hidden id="part0Boots" data-file="assets/0-Boots.jpg">
+<img alt="" hidden id="part0Skin" data-file="assets/0-Skin.jpg">
+<img alt="" hidden id="part0Iris" data-file="assets/0-Iris.jpg">
+<img alt="" hidden id="part1Jacket" data-file="assets/1-Jacket.jpg">
+<img alt="" hidden id="part1Braid" data-file="assets/1-Braid.png">
+<img alt="" hidden id="part1Brow" data-file="assets/1-Brow.png">
+<img alt="" hidden id="part1Lash" data-file="assets/1-Lash.png">
+<img alt="" hidden id="part1Boots" data-file="assets/1-Boots.jpg">
+<img alt="" hidden id="part1Skin" data-file="assets/1-Skin.jpg">
+<img alt="" hidden id="part1Iris" data-file="assets/1-Iris.jpg">
+<img alt="" hidden id="part2Jacket" data-file="assets/2-Jacket.jpg">
+<img alt="" hidden id="part2Braid" data-file="assets/2-Braid.png">
+<img alt="" hidden id="part2Brow" data-file="assets/2-Brow.png">
+<img alt="" hidden id="part2Lash" data-file="assets/2-Lash.png">
+<img alt="" hidden id="part2Boots" data-file="assets/2-Boots.jpg">
+<img alt="" hidden id="part2Skin" data-file="assets/2-Skin.jpg">
+<img alt="" hidden id="part2Iris" data-file="assets/2-Iris.jpg">
+<img alt="" hidden id="part3Jacket" data-file="assets/3-Jacket.jpg">
+<img alt="" hidden id="part3Braid" data-file="assets/3-Braid.png">
+<img alt="" hidden id="part3Brow" data-file="assets/3-Brow.png">
+<img alt="" hidden id="part3Lash" data-file="assets/3-Lash.png">
+<img alt="" hidden id="part3Boots" data-file="assets/3-Boots.jpg">
+<img alt="" hidden id="part3Skin" data-file="assets/3-Skin.jpg">
+<img alt="" hidden id="part3Iris" data-file="assets/3-Iris.jpg">
+<img alt="" hidden id="part4Jacket" data-file="assets/4-Jacket.jpg">
+<img alt="" hidden id="part4Braid" data-file="assets/4-Braid.png">
+<img alt="" hidden id="part4Brow" data-file="assets/4-Brow.png">
+<img alt="" hidden id="part4Lash" data-file="assets/4-Lash.png">
+<img alt="" hidden id="part4Boots" data-file="assets/4-Boots.jpg">
+<img alt="" hidden id="part4Skin" data-file="assets/4-Skin.jpg">
+<img alt="" hidden id="part4Iris" data-file="assets/4-Iris.jpg">
+<img alt="" hidden id="part5Jacket" data-file="assets/5-Jacket.jpg">
+<img alt="" hidden id="part5Braid" data-file="assets/5-Braid.png">
+<img alt="" hidden id="part5Brow" data-file="assets/5-Brow.png">
+<img alt="" hidden id="part5Lash" data-file="assets/5-Lash.png">
+<img alt="" hidden id="part5Boots" data-file="assets/5-Boots.jpg">
+<img alt="" hidden id="part5Skin" data-file="assets/5-Skin.jpg">
+<img alt="" hidden id="part5Iris" data-file="assets/5-Iris.jpg">
+<img alt="" hidden id="part6Jacket" data-file="assets/6-Jacket.jpg">
+<img alt="" hidden id="part6Braid" data-file="assets/6-Braid.png">
+<img alt="" hidden id="part6Brow" data-file="assets/6-Brow.png">
+<img alt="" hidden id="part6Lash" data-file="assets/6-Lash.png">
+<img alt="" hidden id="part6Boots" data-file="assets/6-Boots.jpg">
+<img alt="" hidden id="part6Skin" data-file="assets/6-Skin.jpg">
+<img alt="" hidden id="part6Iris" data-file="assets/6-Iris.jpg">
+
+<img hidden alt="" id="asphalt" data-file="assets/asphalt_02.jpg">
+<img hidden alt="" id="paving" data-file="assets/concrete_pavement_02.jpg">
+<img hidden alt="" id="render" data-file="assets/plastered_wall_03.jpg">
+<img alt="" hidden id="sunset" data-file="assets/sunset.jpg"><main id="hud">
+<header><small><span id="sound"><i></i><i></i><i></i><i></i><i></i></span><span id="missionLabel">01 / DEAD FREQUENCY</span></small><h1>Dead Frequency</h1>
+<div id="tracker"><h3 id="objective"></h3><p id="tip"></p><i id="bearing">↑</i><strong id="range"></strong></div></header>
+<div id="forecast" aria-live="polite"></div><div id="readout"><button id="openPhoto">Photo mode</button><button id="weather">Weather</button><button id="boardKey">B &nbsp; Missions</button><button id="saveButton">K &nbsp; Saves</button><button id="journal">J &nbsp; Notes</button><button id="soundSwitch">Sound on</button><button id="hints" aria-pressed="true">Controls</button><button id="openQuality" title="G   Picture quality" aria-label="Picture quality"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M2 5h4m4 0h8M2 10h10m4 0h2M2 15h2m4 0h10"/><circle cx="8" cy="5" r="2"/><circle cx="14" cy="10" r="2"/><circle cx="6" cy="15" r="2"/></svg></button><button title="Toggle full screen" aria-label="Toggle full screen" id="expand"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 2H2v5M13 2h5v5M2 13v5h5m6 0h5v-5"/></svg></button></div>
+<div id="radar" role="button" title="Open town map"><canvas id="mini" width="420" height="420"></canvas><span><b>M</b> Map</span></div>
+<div id="local"><span id="area"></span></div><div id="dash" hidden><span id="speed"></span></div>
+<button id="talkPrompt" hidden></button><div id="prompt"></div><div id="pin" hidden><strong>↑</strong><span></span></div>
+<footer id="keys"></footer><div id="err">Loading Neeram…</div>
+<div id="target"><span></span><i></i></div>
+<div id="receiver" hidden>
+<section id="notebook" hidden></section><section id="panel">
+<small id="speaker"></small>
+<h3 id="panelTitle"></h3>
+<p id="line"></p>
+<div id="dial">
+<div id="tuning"><strong id="frequency"></strong><div id="ruler"><div id="notch">▲▲▲</div><div id="needle"></div></div></div>
+<div id="dialrow"><u></u><i></i><small>FM &nbsp; / &nbsp; 88–108 MHz</small><i></i><u></u></div>
+</div>
+<div id="pattern"><div id="rhythm"><span>SHORT</span><span>LONG</span><span>LONG</span></div><span id="held"><i></i></span></div>
+<div id="recorder" hidden><div class="spools"><i></i><span></span><i></i></div><div id="track"><div></div></div><div id="winding"></div></div>
+<div id="readback"></div>
+<div id="responses" hidden></div><nav id="actionsRow"></nav>
+</section></div>
+</main>
+<div id="map" hidden>
+<aside><small>Malabar coast &nbsp; / &nbsp; 1 km × 1 km</small><h2>Neeram</h2>
+<div id="places"></div>
+<div id="actions"><button id="mark"><b>Space</b> Set pin</button><button id="go"><b>Enter</b> Travel</button></div>
+<button id="clear">C &nbsp; Clear pin</button>
+</aside>
+<figure><canvas id="atlas" width="1300" height="1300"></canvas><figcaption><span>▲ You &nbsp; ◇ Bike &nbsp; ◆ Mission</span><span>1–9 Select &nbsp; M Close</span></figcaption></figure>
+<button id="exit" title="Close map" aria-label="Close map">×</button></div>
+<section id="photo" hidden aria-label="Photo mode">
+<div class="gridlines"></div>
+<div class="shot-top"><div><small>Neeram &nbsp; / &nbsp; 35 mm</small><h2>Photo mode</h2></div><span id="photoStatus" role="status"></span>
+<button id="grid" aria-pressed="false">Grid</button><button id="skyPhoto">P &nbsp; Weather</button><button id="leavePhoto">O &nbsp; Return</button></div>
+<div class="shot-footer">
+<div class="shot-controls">
+<label>Height<input id="cam-height" value="110" type="range" min="36" max="212" data-unit=" cm"><output></output></label>
+<label>Lens<input id="cam-length" value="24" type="range" min="16" max="90" data-unit=" mm"><output></output></label>
+<label>Blur<input id="cam-iris" value="3" type="range" min="0" max="14" data-unit=""><output></output></label>
+<label>Exposure<input id="cam-ev" value="0" type="range" min="-2" max="2" step=".1" data-unit=" EV"><output></output></label>
+<button id="resetPhoto">R &nbsp; Reset</button><button id="takePhoto">Save PNG</button></div>
+<p>Drag to orbit &nbsp; · &nbsp; Scroll to move &nbsp; · &nbsp; H to hide controls &nbsp; · &nbsp; Space to capture</p></div>
+</section>
+<section id="quality" hidden>
+<div role="dialog" aria-modal="true" aria-label="Display settings">
+<small>Meera Radio Works &nbsp; / &nbsp; Display</small>
+<h2>Picture quality</h2>
+<button data-level="0"><b>1</b><span>Light<em>Lower resolution and shorter shadows</em></span></button>
+<button data-level="1"><b>2</b><span>Balanced<em>Sharper shadows and street reflections</em></span></button>
+<button data-level="2"><b>3</b><span>High<em>More distant detail and sharper shadows</em></span></button>
+<p id="renderSize"></p>
+<nav><button id="monitor" aria-pressed="false">Show frame rate</button><button id="backQuality">G &nbsp; Resume</button></nav>
+</div></section><div id="perf" hidden></div>
+<div id="saves" hidden>
+<section id="cassette" role="dialog" aria-modal="true" aria-labelledby="saveHeading">
+<div id="reels"><i></i><span></span><i></i></div>
+<small>Meera Radio Works &nbsp; / &nbsp; Neeram</small>
+<h2 id="saveHeading">Save &amp; load</h2>
+<div id="slots"></div>
+<p id="saveNote" role="status"></p>
+<nav><button id="writeSlot"></button><button id="readSlot"></button><button id="exitSave">K &nbsp; Resume</button></nav>
+<div id="backups"><span>Backup files</span><button id="exportSave">↓ Download current game</button><button id="importSave">↑ Open backup</button></div>
+<input type="file" accept=".tls" hidden id="pickFile">
+</section></div>
+<div id="saveToast" hidden role="status"></div>
+
+</template>
+</body></html>
