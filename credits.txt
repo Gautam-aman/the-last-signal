@@ -90,3 +90,16 @@ The browser uses the road, pavement and wall textures in its 3D renderer. Both v
 - **Three.js 0.171.0** from [npm](https://www.npmjs.com/package/three/v/0.171.0) provides the WebGL renderer for the browser edition. MIT license, copyright 2010–2024 three.js authors. The full notice is in `THREE-LICENSE.txt` beside index.html.
 - Development tools used outside the game include [Zig 0.13.0](https://ziglang.org/) as the WebAssembly C++ compiler (MIT), [esbuild 0.24.2](https://esbuild.github.io/) as the bundle tool (MIT), GCC, Python, Playwright and Chromium for tests. No tool installations are included.
 - Cost of purchased assets and services for this stage is zero. Nothing here authorizes future spending.
+
+## Ultra texture pack
+
+4K PBR texture sets from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), stored in `assets/ultra/`. Each set has a diffuse map, an OpenGL normal map (`_nor_gl`) and a packed ambient occlusion/roughness/metalness map (`_arm`).
+
+| Set | Source |
+|---|---|
+| Asphalt 02 | [polyhaven.com/a/asphalt_02](https://polyhaven.com/a/asphalt_02) |
+| Brown Leather | [polyhaven.com/a/brown_leather](https://polyhaven.com/a/brown_leather) |
+| Denim Fabric | [polyhaven.com/a/denim_fabric](https://polyhaven.com/a/denim_fabric) |
+| Cotton Jersey | [polyhaven.com/a/cotton_jersey](https://polyhaven.com/a/cotton_jersey) |
+
+The browser road now uses the 4096 × 4096 Asphalt 02 diffuse map in `assets/asphalt_02.jpg`. The other maps are included for future material upgrades and are not yet loaded by the browser build.
