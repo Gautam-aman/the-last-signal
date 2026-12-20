@@ -109,7 +109,7 @@ struct State
     bool exitPoint(V& out)const{
         for(int i=0;i<8;++i){
             const V p=bike+heading(bikeYaw+((i%2)?-1.f:1.f)*(1.57f+(i/2)*.76f))*124;
-            if(clear(p) && absf(p.y)<50000 && absf(p.x)<50000){out=p;return true;}
+            if(clear(p) && absf(p.y)<50000 && p.x> -50000&&p.x<70000){out=p;return true;}
         }
         return false;
     }
@@ -187,6 +187,7 @@ struct State
             start=feet;velocity={};climb=.001f;
             yaw=atan2f(finish.y-start.y,finish.x-start.x);return;
         }
+        if((pressed&Climb)&&!air){air=true;velocity.z=408;}
         const V delta=input*((keys&Run)?578.f:246.f)-V{velocity.x,velocity.y,0};
         const V inc=delta.unit()*low(delta.length(),(air?850.f:2450.f)*Step);
         velocity=velocity+inc;

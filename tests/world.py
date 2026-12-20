@@ -1,0 +1,6 @@
+press('ArrowUp');visible('#pocket');snap('phone');press('3');press('1');press('1');visible('#navRoute')
+press('m');visible('#map');snap('map');press('m')
+press('ArrowUp');press('5');visible('#saves');press('s');assert 'Saved' in p.inner_text('#saveNote');press('k')
+press('ArrowUp');press('4');press('7');visible('#navRoute')
+assert 'Cape Road' in p.text_content('#navRoute')
+exec(Path('tests/economy.py').read_text())

@@ -2,24 +2,30 @@
 #include "SignalMotion.h"
 namespace Relay {
 struct Traffic {
-    static constexpr int Parked=9, Count=33;
+    static constexpr int Parked=9, Count=44;
     // Centimetres and seconds. Shared profiles also feed the instrument display.
     struct Tune {float limit,launch,brake,steer,wheelbase,roll;};
     static constexpr Tune setup[]={
         {2180,470,1260,.57f,257,.000027f},
         {6000,1060,1990,.49f,274,.000013f},
         {5500,1120,2110,.56f,266,.000010f},
-        {5000,945,1860,.53f,260,.000017f}
+        {5000,945,1860,.53f,260,.000017f},
+        {1810,515,1370,.64f,228,.000032f},{2390,405,1080,.51f,279,.000042f},
+        {970,302,895,.73f,171,.000063f},{1390,538,1120,.62f,130,.000085f},
+        {1580,245,880,.49f,303,.000049f},{1470,294,555,.45f,328,.000027f}
     };
     struct Car {
         V p{};
         float yaw=0,speed=0,steer=0,spin=0,roll=0,nod=0;
+        float damage=0,lag=0;
         float distance=0,requested=0,wait=0;
         int loop=-1,model=0;
         bool automatic=false,braking=false;
+        float halfLength()const{return model==7?112:model==6?137:model==4?181:model==8?226:model==5?224:214;}
+        float halfWidth()const{return model==7?34:model==6?71:model==4?85:model==5||model==8?99:91;}
         bool near(V v,float extra) const{
             V d=v-p,axis=heading(yaw);
-            return absf(d.x)<260+extra&&absf(d.y)<260+extra&&absf(d.dot(axis))<211+extra&&absf(d.dot(Up.cross(axis)))<89+extra;
+            return absf(d.x)<260+extra&&absf(d.y)<260+extra&&absf(d.dot(axis))<halfLength()+extra&&absf(d.dot(Up.cross(axis)))<halfWidth()+extra;
         }
     } cars[Count];
     struct Circuit {
@@ -65,21 +71,26 @@ struct Traffic {
     bool driving()const{return driver>=0;}
     static bool overlap(const Car& a,const Car& b){
         const V diff=b.p-a.p;
-        if(absf(diff.x)>468||absf(diff.y)>468)return false;
+        if(absf(diff.x)>500||absf(diff.y)>500)return false;
         const V f=heading(a.yaw),g=heading(b.yaw),side=Up.cross(f);
         float cos=absf(f.dot(g)),sin=absf(side.dot(g));
-        float u=214*(1+cos)+91*sin,v=91*(1+cos)+214*sin;
-        return absf(diff.dot(f))<u&&absf(diff.dot(g))<u&&absf(diff.dot(side))<v&&absf(diff.dot(Up.cross(g)))<v;
+        // Project both footprints onto all four axes, including narrow two-wheelers.
+        float x=a.halfLength(),y=a.halfWidth(),u=b.halfLength(),v=b.halfWidth();
+        return absf(diff.dot(f))<x+u*cos+v*sin&&absf(diff.dot(g))<u+x*cos+y*sin&&
+               absf(diff.dot(side))<y+v*cos+u*sin&&absf(diff.dot(Up.cross(g)))<v+y*cos+x*sin;
     }
     bool occupied(V p,float r,int skip=-1)const{
         for(int j=0;j<Count;j++)if(j!=skip&&cars[j].near(p,r))return true;
         return false;
     }
     static bool solid(const Car& c){
+        if(c.p.x>90000)return false;
+        if(c.model==9)return c.p.x< -13700||c.p.x>12400||c.p.y> -42400||c.p.y< -51700;
         V f=heading(c.yaw),side=Up.cross(f);
+        float radius=low(51,c.halfWidth()),offset=c.halfWidth()-radius;
         for(int i=-2;i<=2;i++){
-            V p=c.p+f*(i*81.f);
-            if(State::solid(p+side*42,50)||State::solid(p-side*42,50))return true;
+            V p=c.p+f*(i*(c.halfLength()-radius)*.5f);
+            if(State::solid(p+side*offset,radius)||State::solid(p-side*offset,radius))return true;
         }
         return false;
     }
@@ -101,8 +112,15 @@ struct Traffic {
             V f=heading(c.yaw);
             for(int n=0;n<20&&(solid(c)||c.near(s.feet,55)||c.near(s.bike,115));n++)c.p=c.p+f*476;
         }
-        for(int i=Parked;i<Count;i++){
-            Car& c=cars[i];c.automatic=true;c.loop=(i-Parked)%16;
+        cars[33].p={-13655,-44120,0};cars[33].model=9;cars[33].yaw=-Pi*.5f;
+        for(int j=38;j<Count;j++)cars[j].p={100000.f,1000.f+550*j,0};
+        cars[34].p={100000,0,0};
+        const V stands[]={{3100,-39955,0},{-1550,-39965,0},{5280,22000,0}};
+        for(int i=0;i<3;i++){cars[35+i].model=6;cars[35+i].p=stands[i];}
+        for(int i=3;i<=7;i++)cars[i].model=i+1;
+        for(int i=Parked;i<33;i++){
+            Car& c=cars[i];if(i>=12&&i!=19)c.model=i%6?4+i%5:0;
+            c.automatic=true;c.loop=(i-Parked)%16;
             Circuit lane=path(c.loop);
             c.speed=500+29*(i%6);
             c.distance=lane.length()*(i-Parked<16?.12f+.12f*(i%5):.76f+.052f*(i%4));
@@ -123,7 +141,10 @@ struct Traffic {
         for(int i=0;i<Count;i++){
             const Car& c=cars[i];
             V f=heading(c.yaw),d=s.feet-c.p;
-            float distance=(d-f*limit(d.dot(f),-138,138)).length();
+            float damage=0,lag=0;
+        float distance=(d-f*limit(d.dot(f),-138,138)).length();
+            if(i>=38)continue;
+            if(i==33&&d.length()<590){nearby=i;return;}
             bool close=distance<216&&absf(c.speed)<90;
             bool hail=c.automatic&&d.dot(f)>0&&d.dot(f)<810&&absf(d.dot(Up.cross(f)))<385;
             if(!close&&!hail)continue;
@@ -137,14 +158,19 @@ struct Traffic {
     bool atDoor(const State& s)const{
         if(nearby<0)return false;
         const Car& c=cars[nearby];V d=s.feet-c.p,f=heading(c.yaw);
+        if(nearby==33)return d.length()<590;
         return absf(c.speed)<90&&(d-f*limit(d.dot(f),-138,138)).length()<216;
     }
     bool exitAt(const State& s,V& point)const{
         const Car& c=cars[driver];V f=heading(c.yaw),side=Up.cross(f);
+        if(c.model==9){
+            point={-14070,-44120,0};
+            return (point-c.p).length()<590&&s.clear(point);
+        }
         for(int k=0;k<10;k++){
             const float x[]={24,-85,140,275,-275};
             V v=c.p+side*((k%2?-1:1)*(k<6?158.f:42.f))+f*x[k/2];
-            if(s.clear(v)&&!occupied(v,34)&&absf(v.x)<49960&&absf(v.y)<49960){point=v;return true;}
+            if(s.clear(v)&&!occupied(v,34)&&v.x> -49960&&v.x<69960&&absf(v.y)<49960){point=v;return true;}
         }
         return false;
     }
@@ -166,7 +192,7 @@ struct Traffic {
     static float approach(float v,float target,float step){return v+limit(target-v,-step,step);}
     template<class Crowd>void drive(State& s,float dt,unsigned keys,float dx,float dy,const Crowd& life){
         Car& c=cars[driver];
-        if(c.model&&(keys&ClearPin)&&!(s.previous&ClearPin)&&absf(c.speed)<2){
+        if(c.model&&c.model<=3&&driver!=34&&(keys&ClearPin)&&!(s.previous&ClearPin)&&absf(c.speed)<2){
             c.model=c.model%3+1;c.steer=c.roll=c.nod=c.speed=0;
         }
         const auto& tune=setup[c.model];
@@ -188,7 +214,7 @@ struct Traffic {
             float previous=c.speed;
             float drive=c.model?tune.launch*(1-.74f*speed*speed/(tune.limit*tune.limit)):470-.119f*speed;
             float acceleration=brake?tune.brake:gas*c.speed<0?tune.brake*.77f:!gas?86+speed*.067f:gas>0?drive:310;
-            c.speed=approach(c.speed,brake?0:gas>0?tune.limit:gas<0?-510:0,step*acceleration);
+            c.speed=approach(c.speed,brake||c.damage>=100?0:gas>0?tune.limit:gas<0?-510:0,step*acceleration);
             float turn=c.speed/tune.wheelbase*sinf(c.steer)/cosf(c.steer)*(brake?1.42f:1.f);
             Car test=c;
             test.yaw=wrap(c.yaw+turn*step);
@@ -198,8 +224,15 @@ struct Traffic {
                 if(b.present&&!b.down&&test.near(b.p,21)&&(b.p-test.p).dot(heading(test.yaw))*c.speed>0)blocked=true;
             }
             if(blocked||collides(test,driver,s)){
-                if(speed>190&&!rumble){rumble=.31f;impacts++;}
-                c.speed=0;c.braking=true;turn=0;
+                if(speed>190&&!rumble){rumble=.31f;impacts++;c.damage=low(100,c.damage+speed*.018f);
+                    for(int i=0;i<Count;i++)if(i!=driver&&overlap(test,cars[i]))cars[i].damage=low(100,cars[i].damage+speed*.013f);}
+                bool slid=false;
+                if(!blocked)for(int axis=0;axis<2&&!slid;axis++){
+                    Car slide=c;
+                    if(axis)slide.p.x=test.p.x;else slide.p.y=test.p.y;
+                    if((slide.p-c.p).length()>.24f*speed*step&&!collides(slide,driver,s)){c.p=slide.p;slid=true;}
+                }
+                c.speed=slid?c.speed*.74f:0;c.braking=true;turn=0;
             }else{
                 c.p=test.p;c.yaw=test.yaw;c.spin=wrap(c.spin+c.speed*step/(c.model?34:32));
             }
@@ -222,9 +255,13 @@ struct Traffic {
         if(reach<465)eye.z+=.76f*(465-reach);
         return {eye,target};
     }
-    template<class Crowd>void flow(State& s,float dt,const Crowd& life){
-        for(int i=Parked;i<Count;i++){
-            Car& c=cars[i];if(!c.automatic)continue;
+    template<class Crowd>void flow(State& s,float elapsed,const Crowd& life){
+        for(int i=Parked;i<33;i++){
+            float dt=elapsed;
+            Car& c=cars[i];if(!c.automatic||c.damage>=100)continue;
+            float delta=dt;
+            if((s.feet-c.p).length()>11500){c.lag+=dt;if(c.lag<.23f)continue;delta=c.lag;}
+            c.lag=0;dt=delta;
             Circuit lane=path(c.loop);
             c.requested=high(0,c.requested-dt);
             Car ahead=c;lane.sample(ahead,420);

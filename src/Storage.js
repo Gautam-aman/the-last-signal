@@ -1,3 +1,4 @@
+import {pack,valid,unpack} from './Extension.js';
 const $=id=>document.getElementById(id);
 export function storage(wasm,a,reset){
  const memory=new Uint8Array(wasm.memory.buffer),data=new Uint8Array(wasm.memory.buffer,wasm.tapeData(),wasm.tapeSize());
@@ -7,8 +8,8 @@ export function storage(wasm,a,reset){
  let selected=0,slots=[],pending='',imported=null,noticeTimer,epoch=0;
  const key=(i,j)=>'last-signal.v1.'+(i+1)+'.'+j;
  function inspect(bytes){
-    if(!bytes||bytes.length!==data.length)return null;
-    data.set(bytes);
+    if(!bytes||!valid(bytes))return null;
+    data.set(bytes.subarray(0,80));
     const stage=wasm.inspect(0);if(stage<0)return null;
     const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
     const revision=view.getUint32(8,true),date=new Date(view.getUint32(12,true)*1000);
@@ -18,7 +19,7 @@ export function storage(wasm,a,reset){
  }
  function parse(value){
     try{
-      if(!value||value.length>128)return null;
+      if(!value||value.length>320)return null;
       return inspect(Uint8Array.from(atob(value),c=>c.charCodeAt(0)));
     }catch{return null}
  }
@@ -68,7 +69,7 @@ export function storage(wasm,a,reset){
  }
  function make(rev){
     if(rev>4294967295||!wasm.record(rev,Math.floor(Date.now()/1000)))return null;
-    return data.slice();
+    return pack(data,new Uint32Array(wasm.memory.buffer,wasm.wallet(),32));
  }
  function write(){
     const s=read(selected);
@@ -97,8 +98,10 @@ export function storage(wasm,a,reset){
       }
     }
     const record=imported||slots[selected].best;
-    data.set(record.bytes);
+    data.set(record.bytes.subarray(0,80));
     if(!wasm.restore()){select(selected);note.textContent='Cannot read this save.';return}
+    if(record.bytes.length>80)new Uint32Array(wasm.memory.buffer,wasm.wallet(),32).set(unpack(record.bytes));
+    wasm.order(0,0);
     const from=imported?'backup':'slot '+(selected+1);
     close();notice('Loaded '+from+' · '+record.title);
  }
@@ -116,7 +119,7 @@ export function storage(wasm,a,reset){
     const file=picker.files[0];picker.value='';if(!file)return;
     const token=++epoch;pending='';imported=null;
     let record=null;
-    try{if(file.size===data.length)record=inspect(new Uint8Array(await file.arrayBuffer()))}catch{}
+    try{if(file.size===80||file.size===216)record=inspect(new Uint8Array(await file.arrayBuffer()))}catch{}
     if(token!==epoch||pane.hidden)return;
     if(!record){show('Invalid backup. Your game is unchanged.');return}
     imported=record;show(record.title+' · '+detail(record)+' · Press L to replace your current game.');

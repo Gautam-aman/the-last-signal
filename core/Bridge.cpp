@@ -17,11 +17,22 @@ static void add(void*,const Relay::Part& p){
 }
 extern "C" {
 static Relay::Recording Tape;
+unsigned* wallet(){return Life.book;}
+int order(int op,int arg){
+    if(op==0){Life.resume();return 1;}
+    if(op==6){Life.stash();return 1;}
+    if(op==5)return Life.shop(arg);
+    if(op==7)return Life.grid(Player);
+    if(op==3||op==4)return Life.work(op,arg);
+    if(op==2)return Life.equip(Player,arg);
+    if(op==1)return Life.garage(Player,arg);
+    return 0;
+}
 unsigned char* tapeData(){return Tape.bytes;}
 int tapeSize(){return Relay::SaveBytes;}
-int record(unsigned revision,unsigned timestamp){if(!Life.road.driving())return Tape.capture(Player,revision,timestamp);
+int record(unsigned revision,unsigned timestamp){Life.stash();if(!Life.road.driving())return Tape.capture(Player,revision,timestamp);
     Relay::State saved=Player;saved.seated=false;saved.throttle=0;
-    if(!Life.road.exitAt(Player,saved.feet))saved.feet=Player.feet;
+    if(!Life.road.exitAt(Player,saved.feet))saved.feet=Life.road.driver==33?Relay::Places[1].at:Player.feet;
     return Tape.capture(saved,revision,timestamp);}
 int restore(){if(!Tape.decode(Player))return 0;Life=Relay::StreetLife{};return 1;}
 int inspect(int index){
@@ -90,18 +101,23 @@ float* atlas(){
 float* joints(int index,float seconds){
     static float matrices[Relay::SkinJoints*16+4];
     Relay::MeeraPose pose;
-    if(index==31){pose.seatedDriver(0);}
+    if(index==101){pose.seatedDriver(0);}
     else if(index>=12&&index<12+Relay::StreetLife::Max){
         Relay::State walker;
         const auto& b=Life.person[index-12];
         walker.phase=b.phase;walker.clock=Life.meeting==index-12?seconds:Player.clock+index*1.27f;walker.velocity.x=b.pace;
         pose.update(walker);
-        if(index>=12+Relay::StreetLife::Residents&&!b.down)pose.aim(1,0,b.flash*.6f);
+        if(b.down)pose.collapse(Relay::limit(((index>=12+Relay::StreetLife::Residents?9.f:32.f)-b.down)*2.2f,0,1),b.wound);
+        else if(b.stagger>0&&b.wound)pose.collapse(b.stagger*.9f,b.wound);
+        else if(b.strike>0)pose.punch(.46f-b.strike,1);
+        else if(b.fear>0)pose.react(b.reaction);
+        else if(Life.wet&&index<12+Relay::StreetLife::Residents)pose.react(6);
+        if(index>=12+Relay::StreetLife::Residents&&!b.down&&!b.stagger)pose.aim(1,0,b.flash*.6f);
     }
     else if(index){Relay::State idle;idle.clock=seconds+index*1.47f;pose.update(idle);}else {pose.update(Player);
         if(Life.road.driving())pose.seatedDriver(Life.road.cars[Life.road.driver].steer);
         else if(Life.fist>0)pose.punch(.46f-Life.fist,Life.swings%2?1:-1);
-        else if(Life.gun)pose.aim(Life.gun,Life.aimYaw,Life.aimTilt+Life.flash-Life.reload*.37f);}
+        else if(Life.gun&&Life.gun!=5)pose.aim(Life.gun,Life.aimYaw,Life.aimTilt+Life.flash-Life.reload*.37f);if(Life.crouch&&!Player.seated)pose.kneel();}
     float* v=matrices;
     for(const auto& b:pose.bone){
         const Relay::V cols[]={b.axes.x,b.axes.y,b.axes.z,b.offset};
@@ -113,9 +129,16 @@ float* joints(int index,float seconds){
 float lensRange(float height,float x,float y,float z,float distance){
     return Relay::photoReach(Player.feet+Relay::Up*height,{x,y,z},distance);
 }
-// Street header, followed by 19 records of eight floats in game coordinates.
+// Street header, followed by eight floats per body, four social fields per resident, town counters in game coordinates.
 float* walkers(){
-    static float a[24+8*Relay::StreetLife::Max];
+    constexpr int base=24+8*Relay::StreetLife::Max;
+    constexpr int stats=base+4*Relay::StreetLife::Residents;
+    static float a[stats+16];
+    a[stats+15]=Life.travelLocked();a[stats+13]=Life.tracking;a[stats+14]=Life.lock;
+    a[stats+9]=Life.lastSeen.x;a[stats+10]=Life.lastSeen.y;a[stats+11]=Life.radius();a[stats+12]=Life.detain;
+    a[stats+5]=Life.cover;a[stats+6]=Life.crouch;a[stats+7]=Life.zone;
+    a[stats+8]=Life.gun&&Life.gun<5?Life.book[Life.gun+6]:0;
+    a[stats]=Life.minute;a[stats+1]=Life.wet;a[stats+2]=Life.calls;a[stats+3]=Life.recordings;a[stats+4]=Life.awake;
     a[0]=Life.gun;a[1]=Life.ammo[Life.gun];a[2]=Life.reload;a[3]=Life.stars();a[4]=Life.health;
     a[5]=Life.hurt;a[6]=Life.arrest;a[7]=Life.search;a[8]=Life.nearby;a[9]=Life.greeting;
     a[10]=Life.meeting;a[11]=Life.flash;a[12]=Life.hit;a[13]=Life.shot;a[14]=Life.policeShot;
@@ -125,11 +148,15 @@ float* walkers(){
         const auto &b=Life.person[i];float* out=a+24+i*8;
         out[0]=b.p.x;out[1]=b.p.y;out[2]=b.yaw;out[3]=b.present;
         out[4]=b.down;out[5]=b.flash;out[6]=b.stagger?-b.stagger:b.fear;out[7]=b.hp;
+        if(i<Relay::StreetLife::Residents){
+            float* meta=a+base+4*i;
+            meta[0]=b.task;meta[1]=b.mood;meta[2]=b.visits;meta[3]=b.fear?b.reaction:0;
+        }
     }
     return a;
 }
 float* traffic(){
-    static float values[8+12*Relay::Traffic::Count];
+    static float values[8+13*Relay::Traffic::Count];
     auto &road=Life.road;
     values[0]=road.driver;values[1]=road.nearby;values[2]=road.atDoor(Player);
     values[3]=road.warning;values[4]=road.impacts;values[5]=Relay::Traffic::Count;values[6]=Life.canArm(Player)&&!Life.gun?Life.opponent(Player,147):-1;
@@ -137,7 +164,7 @@ float* traffic(){
     for(int i=0;i<Relay::Traffic::Count;i++){
         auto& c=road.cars[i];float* f=values+8+12*i;
         f[0]=c.p.x;f[1]=c.p.y;f[2]=c.yaw;f[3]=c.speed;f[4]=c.steer;f[5]=c.spin;
-        f[6]=c.roll;f[7]=c.nod;f[8]=c.braking;f[9]=c.automatic;f[10]=c.requested;f[11]=c.model;
+        f[6]=c.roll;f[7]=c.nod;f[8]=c.braking;f[9]=c.automatic;f[10]=c.requested;f[11]=c.model;values[8+12*Relay::Traffic::Count+i]=c.damage;
     }
     return values;
 }

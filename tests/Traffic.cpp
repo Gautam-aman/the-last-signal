@@ -48,6 +48,6 @@ int main(){
  tick(Reset);tick();auto& first=road.cars[0];
  for(int j=9;j<33;j++){road.cars[j].automatic=false;road.cars[j].p={10000.f,5000.f+500*j,0};}first.p={3600,-40545,0};first.yaw=Pi*.5f;
  s.feet=first.p+V{-151,0,0};tick();tick(Mount);assert(road.driving());
- tick(Forward,0,180);printf("wall %f %d %i\n",s.feet.y,road.impacts,Traffic::solid(first));assert(s.feet.y< -40000&&road.impacts>0&&!Traffic::solid(first));
+ tick(Forward,0,180);printf("wall %f %d %i\n",s.feet.y,road.impacts,Traffic::solid(first));assert(s.feet.y< -40000&&road.impacts>0&&first.damage>0&&!Traffic::solid(first));
  puts("PASS building collision");
 }

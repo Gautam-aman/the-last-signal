@@ -1,0 +1,23 @@
+#pocket,#localTip{font:15px/1.45 system-ui,sans-serif;color:#faf6e8;position:fixed;background:linear-gradient(125deg,#112827f5,#091517f0);box-shadow:0 24px 70px #03111166;border:1px solid #b8ebd833;backdrop-filter:blur(15px);border-radius:15px}
+#pocket{top:50%;right:6vw;transform:translateY(-50%);width:min(340px,78vw);padding:26px;z-index:500;max-height:78vh;overflow:auto}
+#pocket small,#pocket b{letter-spacing:.16em;color:#ebb76b}#pocket h2{font:normal 30px Georgia;margin:9px 0}#pocket p{color:#bdcbc8;font-size:14px}
+#pocket button{display:block;text-align:left;cursor:pointer;border:0;border-top:1px solid #effff520;width:100%;padding:11px 6px;color:inherit;background:none;font:inherit}#pocket button:hover,#pocket button:focus{background:#81bfa626}
+#pocket b{display:inline-block;width:30px}#pocket .back{color:#a1b4af;font-size:13px}#localTip{top:12%;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:13px}
+#pocket.wheel{right:50%;transform:translate(50%,-50%);width:min(67vmin,560px);height:min(67vmin,560px);border-radius:50%;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(closest-side,#081718e8 50%,#164141c9 51%,#091c1eef 100%);overflow:hidden}
+#pocket.wheel button{position:absolute;width:26%;text-align:center;border-radius:12px;transform:rotate(calc(var(--i)*60deg)) translateY(max(-22vmin,-185px)) rotate(calc(var(--i)*-60deg));font-size:clamp(12px,2vmin,16px)}
+#pocket.wheel b,#pocket.wheel small{display:block;width:auto}#pocket.wheel .picked{background:#b994514f;outline:1px solid #ffd795}#pocket.wheel .back{display:none}#pocket.wheel p{width:39%}
+#vest{appearance:none;flex:1;height:5px;width:42%;border:0;background:#ffffff26;accent-color:#94bfda}
+#vest::-webkit-progress-bar{background:#ffffff26}#vest::-webkit-progress-value{background:#94bfda}
+#balance{color:#ffe5b2;font:600 16px system-ui}#townClock{font:500 14px monospace}#stance{color:#acded5}
+#navRoute{position:absolute;left:3vw;bottom:calc(8vh + min(16vw,230px));background:#0a161ae6;color:white;padding:9px 14px;border-radius:6px;font:13px system-ui}#navRoute b{display:inline-block;margin-right:10px;color:#ffd895;font-size:19px}
+#help{max-height:85vh;overflow:auto}#help .keylist{max-height:none}
+#hud.busy #navRoute{display:none}
+body:has(#pocket:not([hidden])) #hud :is(#incident,#callout,#localTip,#prompt,#keys,#target,#readout){visibility:hidden}
+#pocket button b{margin-right:9px}
+#pocket.wheel button b{margin:0 auto 3px}
+#pocket:not(.wheel) button{padding:10px 6px}
+#pocket h2,#pocket p{letter-spacing:normal}
+#localTip{max-width:37vw;text-align:center}
+#hud #reticle.following{filter:drop-shadow(0 0 4px #e9ce86);border:1px solid #f7cd80;border-radius:50%}
+#hud.sprint :is(#prompt,#callout,#target,#tracker,#navRoute){display:none!important}
+#hud.sprint #localTip{top:6vh;font-size:clamp(14px,1.2vw,23px);border-top:2px solid #efc47f;padding:13px 22px;letter-spacing:.02em;font-variant-numeric:tabular-nums}

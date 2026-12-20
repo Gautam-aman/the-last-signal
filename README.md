@@ -4,39 +4,33 @@
 
 **Every night, Neeram forgets an hour. Only Meera remembers.**
 
-A third-person mystery set in a monsoon-soaked town on the Indian coast, playable right in your browser.
+An open-world mystery sandbox on the Indian coast, playable right in your browser.
 
-![Version](https://img.shields.io/badge/build-14.1%20Supercars-c9a227)
+![Version](https://img.shields.io/badge/build-16%20Sandbox-c9a227)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-C%2B%2B17-654FF0?logo=webassembly&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r171-000000?logo=threedotjs&logoColor=white)
 ![No install](https://img.shields.io/badge/install-none%20needed-2ea44f)
 
-![Meera on Market Lane at dusk, with supercars and traffic](docs/screenshot.jpg)
+![Meera on Market Lane at dusk, with the Build 16 HUD](docs/screenshot.jpg)
 
 </div>
 
 ## About the game
 
-You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the signal through the market lanes, the waterfront and the lighthouse, question the locals and piece together what happens during the lost hour.
+You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals and stay one step ahead of the police.
 
-## What's new in Build 14.1 · Supercars
+## What's new in Build 16 · Sandbox
 
-- 🏎️ **Three drivable supercars**, all original designs with arcade handling and synthesized engine sounds:
+- 🧑‍🤝‍🧑 **68 residents** with names, daily routes, moods and at least three topics each. They remember your conversations, and you can type questions as well as pick replies.
+- 🚗 **10 vehicle types** plus the motorbike, including hatchbacks, sedans, auto-rickshaws, scooters, a truck, three supercars and a harbour launch. Hail traffic, force drivers out, or buy cars at Inlet Motors and keep them in your own **garage**. Cars dent, smoke and catch fire, and the car radio has original music loops.
+- 🔫 **A six-slot weapon wheel** with fists, a lathi, pistol, SMG, shotgun and carbine. Ammo is limited and there's an over-the-shoulder aim with target lock, plus cover and armour. Buy gear at Harbour Arms or find hidden pickups.
+- 🚨 **A five-star wanted system** with foot patrols, police cars, roadblocks and a search circle. Being caught means a fine; losing all health sends Meera to hospital.
+- 💼 **5 repeatable jobs** (ice run, late fare, the Salt sprint race, fishing and valve service) and **6 local story errands**
+- 🛣️ **The north highway**, with Cape Road Fuels and the mill, a **day/night clock** and a phone with waypoints and a work board
+- 💾 **Bigger saves** that keep your cash, inventory, vehicles and errands. Older saves still load.
 
-  | Model | Style | Top speed | 0–100 km/h |
-  |---|---|---:|---:|
-  | Varuna GT | Two-tone grand tourer | 216 km/h | 2.78 s |
-  | Agni R | Winged track coupe | 198 km/h | 2.66 s |
-  | Tara S | Open roadster | 180 km/h | 3.20 s |
-
-- 🚦 **Living traffic**: 24 cars follow routes and 9 are parked. Hail a car to stop it and take the wheel.
-- 🗣️ **14 roaming locals** with named roles, voiced lines (using your browser's speech voices) and captions
-- 🚓 **Street encounters** with an alert level, police pursuit, detention and escape
-- 🖥️ **Compatibility mode** renders the game on the CPU when WebGL 2 isn't available
-- 🖼️ **Ultra / 4K preset** with 4K PBR textures, dynamic resolution and an HDR sky
-
-The core features are still here: an open coastal town, the motorbike, the story missions, live monsoon weather, photo mode and save slots in your browser.
+These sit alongside the original story missions, monsoon weather, photo mode, the Ultra / 4K preset and the no-WebGL compatibility mode.
 
 ## Quick start
 
@@ -69,25 +63,26 @@ If WebGL 2 isn't available, tick **Compatibility mode · No WebGL** on the title
 
 ## Controls
 
-| On foot | Key | Driving | Key |
-|---|---|---|---|
-| Move | `W` `A` `S` `D` | Accelerate / reverse | `W` / `S` |
-| Run | `Shift` | Steer | `A` / `D` |
-| Look around | Drag the mouse / arrow keys | Brake | Hold `Space` |
-| Inspect / advance | `F` | Horn | `Shift` |
-| Talk | `T`, then `1` / `2` | Switch car (when stopped) | `C` |
-| Ride bike / drive car / exit | `E` | Exit (when stopped) | `E` |
-| Punch | `U` | | |
-| Draw / holster | `X` | | |
-
-| Menus | Key |
+| Action | Key |
 |---|---|
-| Map / missions / journal | `M` / `B` / `J` |
-| Save and load | `K` |
-| Picture quality (Low → Ultra 4K) | `G` |
-| Weather / photo mode | `P` / `O` |
+| Walk / steer, accelerate, reverse | `W` `A` `S` `D` |
+| Turn the camera | Drag, or `←` `→` |
+| Sprint / horn | `Shift` |
+| Jump, climb, brake | `Space` |
+| Board, hail, exit a vehicle | `E` |
+| Force a driver out | `Shift` + `E` at the door |
+| Use a shop, job or story prompt | `F` |
+| Talk / ask again / leave | `T` / `F` / `Q` |
+| Weapon wheel | Hold `Tab`, pick 1–6, release |
+| Draw or holster / quick switch | `X` / `Z` |
+| Aim / fire | Hold right mouse / left click |
+| Punch / reload | `U` / `R` |
+| Cover / crouch | `Q` / `C` |
+| Car radio | `N` while driving |
+| Phone / map / missions / saves | `↑` / `M` / `B` / `K` |
+| Picture quality / weather / photo mode | `G` / `P` / `O` |
 
-See the **[full player guide](docs/GUIDE.md)** for driving tips, encounters, graphics presets, performance checks, moving saves between sites and deployment.
+New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job walkthroughs, shop locations and how the police work. **[docs/SETUP.md](docs/SETUP.md)** covers graphics presets, performance checks, moving saves between sites and deploying.
 
 ## Project structure
 
@@ -97,14 +92,16 @@ See the **[full player guide](docs/GUIDE.md)** for driving tips, encounters, gra
 │   ├── index.html     # Title screen and game shell
 │   ├── game.js        # Bundled renderer (built from src/)
 │   └── assets/        # game.wasm, software.wasm, characters, textures, HDR sky
-├── src/               # Three.js renderer, HUD, cars, traffic and CPU renderer (JavaScript)
-├── core/              # Game logic, story, traffic and audio (C++17 → WebAssembly)
-├── tests/             # Node and C++ test suites
+├── src/               # Three.js renderer, HUD, phone, crowds, jobs, vehicles (JavaScript)
+├── core/              # Game logic, story, traffic, weapons, police, jobs (C++17 → WebAssembly)
+├── tests/             # Node, Python and C++ test suites
+├── tools/             # Route-generation tool
 ├── serve.cjs          # Zero-dependency local server (127.0.0.1 only)
 ├── Play-Mac.command   # Double-click launcher for macOS
 ├── build-core.sh      # Rebuilds the WebAssembly modules with Zig
 ├── standalone.py      # Packs the game into a single offline HTML file
-├── docs/GUIDE.md      # Full player and developer guide
+├── vercel.json        # Serves site/ on Vercel with no build step
+├── docs/              # Player guide, setup guide and Build 15 test notes
 └── VERIFICATION.md    # What was tested in this build
 ```
 
@@ -119,7 +116,7 @@ npm test           # runs the game-logic tests against the compiled module
 
 ## Deploying
 
-The game is a static site. Upload the contents of `site/`, or connect this repo to a static host, leave the build command empty and set the publish directory to `site`. Serve `.wasm` as `application/wasm`. See [docs/GUIDE.md](docs/GUIDE.md#deploy-yourself) for details.
+The game is a static site. On Vercel, the included `vercel.json` publishes `site/` with no build step. On any other host, upload the contents of `site/`, or set the publish directory to `site` with an empty build command, and serve `.wasm` as `application/wasm`.
 
 ## Credits and licenses
 
@@ -129,4 +126,4 @@ All third-party content is free to use. Asset spending was $0.
 - Textures and the sunset sky: [Poly Haven](https://polyhaven.com/license) (CC0 1.0)
 - Renderer: [Three.js](https://threejs.org/) r171 (MIT). See [`site/THREE-LICENSE.txt`](site/THREE-LICENSE.txt)
 
-The story, dialogue, town, vehicles, UI and sound design are original to this project. See [`site/credits.txt`](site/credits.txt) for full attribution.
+The story, dialogue, town, vehicles, music, UI and sound design are original to this project. See [`site/credits.txt`](site/credits.txt) for full attribution.

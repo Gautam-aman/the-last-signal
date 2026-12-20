@@ -468,3 +468,15 @@ main#hud{font-family:var(--text);background:linear-gradient(180deg,#08111644,tra
 #hud.busy #marque{display:none}
 @media(max-width:970px),(max-height:600px){#marque{bottom:calc(18% + 127px);width:112px}}
 @media(max-height:600px){.pursuit #marque{display:none}}
+#hud.clearView #callout,#hud.clearView #encounter{visibility:visible}
+#hud #encounter>div{max-height:92vh;overflow:auto;width:min(920px,86vw);background:linear-gradient(135deg,#0b1922f7,#121b20ed);box-shadow:0 14px 46px #0411194a}
+#hud #chatChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
+#hud #chatChoices button{padding:9px 12px}
+#chatForm{display:flex;margin-top:10px;gap:8px}
+#chatField{flex:1;padding:8px 12px;background:#0003;border:1px solid #fffaeb48;border-radius:3px;font:inherit;font-size:15px;color:#fff6e3;min-width:0}
+#chatField::placeholder{color:#c0c7c8}
+#chatField:focus{outline:1px solid #e9bd79}
+#hud #encounter #chatForm button{color:#f1c78e}
+#hud #encounter #chatWords{margin:7px 0 12px}
+@media(max-height:640px){#hud #chatChoices button{padding:6px 9px}#hud #encounter #chatWords{font-size:16px}#hud #chatNav{margin-top:2px}}
+@media(max-width:560px){#hud #chatChoices{grid-template-columns:1fr}}

@@ -1,7 +1,7 @@
 // Included in namespace Relay. Global positions are in centimetres.
 // The coast faces west. One square of the plan is 1000 m by 1000 m.
 enum Site { Boundary, Home, Palm, Market, Cargo, Beacon, Clinic, Hospital,
-            Station, Mast, Banyan, Radio, Ferry, Kiosk, Taxi, Crate, Shrine, Fence, SeaStep, Workbench, NetRack, CableBox, TeaCart };
+            Station, Mast, Banyan, Radio, Ferry, Kiosk, Taxi, Crate, Shrine, Fence, SeaStep, Workbench, NetRack, CableBox, TeaCart, Pump, Factory };
 struct Lot : Block { Site kind; int style; };
 struct Stop { V at; float angle; const char* title; };
 constexpr Stop Places[]={
@@ -20,7 +20,7 @@ constexpr float Streets[]={-45000,-33400,-15500,-4800,6500,15900,29000,43700};
 constexpr float Avenues[]={-40500,-33100,-23000,-9600,3200,15200,31200,44800};
 struct Jetty {float x,length,half;};
 constexpr Jetty Docks[]={{-33400,8000,1160},{-15500,6500,1600},{15900,5100,3100}};
-constexpr int Side=40;
+constexpr int Side=48;
 struct Cell {int used;unsigned short refs[100];};
 struct Plan {
     int count;
@@ -43,8 +43,8 @@ struct Plan {
     void build(){
         // Sea walls are split at three openings onto wide jetties.
         add(Boundary,-50050,0,50,50100,85);
-        add(Boundary,50050,0,50,50100,85);
-        add(Boundary,0,50050,50000,50,85);
+        add(Boundary,70050,0,50,50100,85);
+        add(Boundary,10000,50050,60000,50,85);
         float last=-50000;
         for(Jetty j:Docks){
             const float a=j.x-j.half,b=j.x+j.half;
@@ -53,7 +53,7 @@ struct Plan {
             add(Boundary,j.x,-42050-j.length,j.half+100,50,85);
             last=b;
         }
-        add(Boundary,(50000+last)/2,-42050,(50000-last)/2,50,85);
+        add(Boundary,(70000+last)/2,-42050,(70000-last)/2,50,85);
         // Each destination is approached from a through road.
         add(Radio,500,-39310,650,540,683);
         add(Beacon,15900,-45300,470,470,3480);
@@ -84,9 +84,6 @@ struct Plan {
         add(TeaCart,1420,-41729,132,63,238,0);
         add(TeaCart,3730,-41729,132,63,238,1);
         add(TeaCart,-2010,-41729,132,63,238,1);
-        add(Taxi,3100,-39955,143,72,179);
-        add(Taxi,-1550,-39965,143,72,179);
-        add(Taxi,5280,22000,143,72,179);
         // Shop row beside the starting point.
         for(int i=-2;i<=3;i++)if(i!=0)
             add(Market,i*1360.f+500,-39310,637,530,i%3?680:360,4+i);
@@ -157,8 +154,21 @@ struct Plan {
             float x=dice(96400)-48200.f;
             float y=Avenues[1+dice(7)]+(dice(2)?-560.f:560.f);
             if(!street(x,y,160,-150)&&vacant(x,y,160,93)&&!reserved(x,y))
-                add(i%5?Crate:Taxi,x,y,132,76,i%5?114:179,i);
+                add(Crate,x,y,132,76,114,i);
         }
+        for(int i=0;i<2;i++)for(int j=-1;j<=1;j+=2)add(Boundary,i?68200:50800,-40500+j*789.f,33,34,640);
+        for(int k=-1;k<=1;k++)add(Pump,55600+550*k,-39100,111,56,485);
+        add(Market,55600,-38000,710,496,381,2);
+        for(int i=0;i<4;i++){
+            add(Factory,64200,-37600+i*5240,1330,860,702,i);
+            for(int n=0;n<5;n++)add(Cargo,62250,-37700+i*5240+n*355,158,105,196,n);
+        }
+        for(int i=0;i<22;i++){
+            add(Palm,50700+i*866,-41570,26,26,865+(i%7)*92,i);
+            add(Palm,57730,-37900+i*2360,28,28,954,i);
+        }
+        for(int j=0;j<6;j++)for(int i=0;i<4;i++)
+            add(Home,52500+j*2750,6200+i*10200,700,613,456,3+i);
     }
 };
 inline const Plan& town(){

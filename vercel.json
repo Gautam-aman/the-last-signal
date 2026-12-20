@@ -1,5 +1,9 @@
 {
+  "framework": null,
   "buildCommand": "echo prebuilt",
   "installCommand": "echo skip",
-  "outputDirectory": "site"
+  "outputDirectory": "site",
+  "headers": [
+    { "source": "/assets/(.*)\\.wasm", "headers": [{ "key": "Content-Type", "value": "application/wasm" }] }
+  ]
 }

@@ -290,18 +290,22 @@ export function coast(scene){
  Object.assign(sun.shadow.camera,{left:-1830,right:1830,top:1830,bottom:-1830,near:5,far:8400});
  sun.shadow.normalBias=.7;sun.shadow.bias=-.000085;
  scene.add(sun,sun.target);
+ const moonFog=new T.Color(0x263d60);
  scene.fog=new T.FogExp2(0xf9bd98,.000047);
- function update(a,camera,quality,mode=0){
+ function update(a,camera,quality,mode=0,minutes=1000){
     const inside=a[79]&&a[92]<0;
     const storyNight=a[92]<0&&a[24]>=8&&(a[24]<15||a[78]===2);
-    const dark=inside||mode===2||storyNight;
+    const daylight=Math.cos((minutes-720)*Math.PI/720);
+    const dusk=1-T.MathUtils.smoothstep(daylight,-.21,.14);
+    const darkness=inside||mode===2||storyNight?1:dusk;
+    const dark=darkness>.68;
     const rain=!inside&&mode===1;
     uniforms.rain.value=+rain;
     uniforms.axle.value.set(Math.cos(a[93]),-Math.sin(a[93]));
     gulls(a[14],!inside&&!dark);
-    uniforms.time.value=a[14];uniforms.night.value=dark?1:rain?.72:0;
+    uniforms.time.value=a[14];uniforms.night.value=Math.max(darkness,rain?.61:0);
     climate.update(a,quality,inside);
-    scene.environmentIntensity=inside?.085:dark?.11:rain?.29:.49;
+    scene.environmentIntensity=inside?.085:T.MathUtils.lerp(rain?.29:.49,.11,darkness);
     scene.fog.density=rain?.000089:dark?.000056:.000043;
     uniforms.foot.value.set(a[12],-a[13],a[11]);uniforms.wheel.value.set(a[19],-a[20],inside?-999:0);
     water.visible=sky.visible=!inside;
@@ -313,10 +317,10 @@ export function coast(scene){
     if(c.right!==radius){
        Object.assign(c,{left:-radius,right:radius,bottom:-radius,top:radius});c.updateProjectionMatrix();
     }
-    sun.target.position.set(x,y,0);sun.position.set(x+3330,y+1352,585);
+    sun.target.position.set(x,y,0);sun.position.set(x+3330,y+1352,585+2100*Math.max(0,daylight-.32));
     sun.color.setHex(dark?0xb7cfff:rain?0xd0eaff:0xffce90);
-    sun.intensity=inside?0:dark?.94:rain?.72:5.4;
-    scene.fog.color.setHex(dark?0x263d60:rain?0x84989d:0xe1b899);
+    sun.intensity=inside?0:T.MathUtils.lerp(rain?.72:5.4,.94,darkness);
+    scene.fog.color.setHex(rain?0x84989d:0xe1b899).lerp(moonFog,darkness);
     fill.color.setHex(dark?0x9fc4e8:rain?0xb4dbea:0xc1d8f0);
     fill.groundColor.setHex(dark?0x786280:rain?0x998d94:0xfab58f);
     fill.intensity=inside?1.63:dark?1.21:rain?1.3:1.19;

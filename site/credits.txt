@@ -1,3 +1,31 @@
+The Last Signal · Neeram sandbox · Build 16
+
+Original additions · $0 spent · no new third-party assets
+- core/Coast.inl and Neeram.inl · race gantries, flags and road markings
+- src/Sandbox.js · timing and race position display
+- src/Automobiles.js · passengers and patrol drivers using the existing
+  credited CC0 character parts and original vehicle models
+
+The Last Signal · Neeram sandbox · Build 15
+
+No external assets added. New asset spending $0. All new characters use
+the previously credited MakeHuman CC0 parts. The new district reuses the
+existing CC0 material tiers. Three.js r171 and its examples remain MIT.
+The earlier credits and source links follow this entry.
+
+Original project work created for this build
+- src/Utility.js and Automobiles.js · auto, scooter, launch, parcel truck,
+  hatchback and SUV variants, patrol lighting, vehicle deformation and smoke.
+- src/Sandbox.js · original synthesized Palm Court, Jetty FM and Night Freight
+  sequences. Web Audio generates the notes. No music samples are bundled.
+- src/Patrol.js, Crowd.js and core/MeeraPose.h · props, crowd variants,
+  equipment, animated reactions and poses.
+- core/North.inl and Coast.inl · highway, service station, mills and fittings.
+- src/Phone.js, Jobs.js, Contracts.js, Residents.js, Neighbours.js, Map.js
+  and site/town.css · characters, interactions, errands, copy and interface.
+System fonts and local browser speech synthesis are supplied by the device.
+No new model pack, logo, typeface, voice file or external service is used.
+
 The Last Signal · Compatibility update
 Original CPU rasterizer in C++ and WebAssembly. Uses the existing credited models,
 textures and Three.js scene. No additional external assets. Cost $0.

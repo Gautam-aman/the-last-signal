@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const w=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('site/assets/game.wasm')),{env:{cosf:Math.cos,sinf:Math.sin,atan2f:Math.atan2,memcpy:(d,s,n)=>{new Uint8Array(w.memory.buffer).copyWithin(d,s,s+n);return d},memset:(d,v,n)=>{new Uint8Array(w.memory.buffer).fill(v,d,d+n);return d}}}).exports;
+const c=new Float32Array(w.memory.buffer,w.traffic(),8+13*44);
+for(let i=0;i<60;i++)w.update(.06,0,0,0,i?4:2,0,-.75);
+w.traffic();assert.equal(c[5],44);assert.ok(c[8+39*12]<90000);
+const l=new Float32Array(w.memory.buffer,w.walkers(),896);
+assert.equal(l[3],5);assert.ok(l[891]>=5400);console.log('PASS dispatch, search circle and roadblock in WASM');
+w.update(.05,4096,0,0,0,0,0);w.update(.05,0,0,0,0,0,0);w.update(.05,8192,0,0,0,0,0);
+const a=new Float32Array(w.memory.buffer,w.statusData(),103);w.walkers();
+assert.equal(a[16],1);assert.equal(l[895],1);assert.equal(l[3],5);
+console.log("PASS travel cannot erase active pursuit");

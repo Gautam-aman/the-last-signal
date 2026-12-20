@@ -77,7 +77,7 @@ struct Recording {
         if(replies[1]&&!replies[0])return false;
         if(absf(s.yaw)>Pi||absf(s.look)>Pi||absf(s.bikeYaw)>Pi||s.pitch<-.32f||s.pitch>1.12f)return false;
         auto onLand=[](V p){
-            if(absf(p.x)>=50000||absf(p.y)>=50000||p.z<0||p.z>1000)return false;
+            if(p.x<= -50000||p.x>=70000||absf(p.y)>=50000||p.z<0||p.z>1000)return false;
             if(p.y>=-42000)return true;
             for(const auto& j:Docks)if(absf(p.x-j.x)<j.half&&p.y> -42000-j.length)return true;
             return false;

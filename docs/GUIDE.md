@@ -1,109 +1,63 @@
-# The Last Signal · Supercars · Build 14.1
+# A first evening in Neeram
 
-The game is prebuilt. You can play with either Node.js 18+ or Python 3.8+. No npm install, account, hosted service, Unreal installation or paid assets are needed to play.
+The game opens on Market Lane at 16:40. You can follow the gold radio objective immediately, or explore. Use **↑** to open Meera’s phone outside a conversation. Numbers or clicks select an entry. Esc closes it. Menus pause the street.
 
-## If WebGL is unavailable
+## A five-minute tour
 
-Use **Compatibility mode · No WebGL** on the title screen, then click **Play game**. The game can also switch automatically if WebGL 2 is unavailable. For the local server, http://localhost:3000/?compat=1 preselects this option. Keep the same browser profile, host and port to access your previous slots. Leave the old game folder intact and stop its server before starting this one.
+1. Stay by the workshop and wait for Manoj. Press **T**, ask about his shift and choose a follow-up. Press **F** to try another topic. Try typing “Where are you headed?” and pressing Enter. End with **Q**. Each of the 68 residents has a name, at least three topics, a routine and a mood. Topics repeat by trade. Choose 4 to ask where someone is headed. With 54 residents you can also press 5 to ask “Anything strange lately?” Returning from hospital or arrest preserves conversations and mood in the session. Speech uses a local English browser voice if installed and enabled. Captions and the simple intent matcher work without a network.
+2. Open **↑ → Work board → Ice run → Take job**. Press **F** on the road near the starting point to load the coils. Use **M → 2 → Enter** to reach the Fish landing, then **F** near the destination to deliver them. A pink dot points to a job. The gold story objective stays separate.
+3. Choose **↑ → Waypoints → Fish landing boat**. Go along the north edge of the jetty. Press **E** at the mooring. Use **W/S** and **A/D**. Bring the launch back to the same berth, brake to a stop, then press **E**. The launch stays in a bounded bay.
+4. Return via **M → 1 → Enter**. From the workshop, the blue Varuna GT is about 11 metres north near the waterfront. Approach its side and press **E**. Stop and press **C** to try another unowned demonstration supercar.
+5. Use **↑ → Waypoints → Inlet Motors**. Leave the vehicle, press **F** within three metres of the pin, and buy a Cove hatch for ₹1,300. Set a pin for Radio Works garage. Press **F** there and choose the car. It appears in a clear space nearby. Return with your vehicle and step out close to the garage to store it. One personal vehicle can be out at once. Retrieving another returns the previous one to storage. Ownership survives loading. The current parking position, dents and traffic reset.
 
-Compatibility mode uses the CPU to render the same 3D scene. It starts at Low. Press G to adjust resolution. Lighting, water, shadows and reflections are simpler, and the photo lens blur and exposure effects are unavailable. Performance depends on the CPU. Use regular mode if your browser supports WebGL 2.
+## Controls
 
-## Which download?
+| Action | Input |
+|---|---|
+| Walk, steer, accelerate and reverse | W A S D |
+| Turn camera | Drag or left and right arrows |
+| Sprint or horn | Shift |
+| Jump, climb a suitable ledge, brake | Space |
+| Board, hail, exit | E |
+| Force driver out of stopped traffic | Shift + E at the door |
+| Use shop, job, object or story prompt | F |
+| Greet, ask again, leave | T, F, Q |
+| Select equipment | Hold Tab, hover or press 1–6, release |
+| Draw or holster, quick firearm switch | X, Z |
+| Aim and turn, fire or strike | Hold right mouse and drag, left click |
+| Punch, reload | U, R or L |
+| Take cover, crouch or switch demo supercar | Q, C |
+| Toggle minimal blood effects | Y or phone |
+| Car radio | N while driving |
+| Map, choose stop, travel | M, 1–9, Enter |
+| Place or clear map pin | Space or C while map is open |
+| Phone, missions, saves | Up arrow, B, K |
+| Picture quality, weather, photo mode | G, P, O |
 
-The complete localhost ZIP has everything. The smaller Google Drive version, LastSignal-Supercars-Compatibility.zip, uses the same Ultra-Textures.zip as the Coast edition. Only for the smaller version, extract both ZIPs and copy the 12 JPGs inside Ultra-Textures into LastSignal/site/assets before playing on Ultra or deploying. Use this new LastSignal folder in place of the older game. Your browser slots stay on their existing localhost address.
+## Jobs and local stories
 
-## Drive around Neeram
+**Work board** offers five repeatable jobs. Ice run pays ₹560. Late fare pays ₹790 for taking a porter from the railway halt to the ferry by car or auto. Press F at the pickup and drop-off. Check for “Ajith aboard” before leaving. If you get out, the passenger reappears when you board another eligible vehicle. The projectionist rides with you during The last matinee too.
 
-Start on Market Lane. Walk about 11 metres ahead and a little left toward the blue and graphite Varuna GT beside the waterfront. Get close to a door and press **E** when you see Drive Varuna GT. The motorcycle has priority when you are beside it.
+**Salt sprint** pays ₹1,450 for a win. Enter the Varuna GT, Agni or Tara S, then choose **↑ → Work board → Salt sprint → Take job** to go to the starting grid. If you accept on foot, drive a supercar to the pink Cape Road marker and press F. Lose any pursuit first and make sure the grid is clear.
 
-- **C** cycles through the three models while stopped in a supercar. Hold **Space** until the change prompt appears, release it, then tap **C**. In the map, **C** still clears your pin.
-- Look for gold car icons on the mini-map. Each model has a parked example and one in traffic. These are original designs with arcade handling and synthesized engine sounds.
+Hold W through the three-second countdown. Keep straight for 174 metres. The cars in the other two lanes can collide with you. Watch your place and distance to the finish. Leaving the course, timing out or losing means you can select the job again. Loading a mid-race save returns you to the staging objective.
 
-| Model | Starting area | Top speed | 0–100 km/h |
-| --- | --- | ---: | ---: |
-| Varuna GT · two-tone grand tourer | Workshop | 216 km/h | 2.78 s |
-| Agni R · winged track coupe | Fish landing | 198 km/h | 2.66 s |
-| Tara S · open roadster | Lighthouse | 180 km/h | 3.20 s |
+ Evening catch pays ₹310. Cast with F at the slipway and press F again on the tug. Valve service pays ₹440. Use 1 and 2 to adjust the dial and 3 to lock at 100%.
 
-The figures come from a clear in-game straight with the simulation running in 0.01-second steps. Leave more room on busy streets.
+**Local stories** offers six one-time errands with three checkpoints each. The brass token follows a lost locker key. A song for Babu takes a recording to the hospital. Ink in the tide traces dye on fishing gear. Four empty chairs returns a class portrait. False sunrise investigates a berth lamp. The last matinee restores a travelling cinema. Starting a new job replaces the active one. Cancel it in Work board. These jobs leave the ending and original story flags alone.
 
-- **E** near an approaching car asks it to stop. Walk to the stopped car and press **E** again to drive. There are nine parked cars and 24 cars that follow routes. Use the small car icons on the mini-map. The background three-wheelers are scenery.
-- **W** accelerates. **S** slows the car, then reverses. **A / D** steer. Hold **Space** to brake to a stop. **Shift** sounds the horn. Drag the camera or use the arrow keys to look around. The camera follows the vehicle again as you drive.
-- Stop and press **E** to exit. If both doors are blocked, pull forward into clear space. The car stays where you left it during the current street session. The bike is independent.
-- A save made in a car restores Meera on foot at the stopping point. Car positions reset on load, fast travel, detention or reset. The 80-byte save format is unchanged.
+## Streets, shops and police
 
-## Unarmed combat
+The corner panel shows local time, cash, stance, armour, equipment and health. A day takes 48 minutes of simulated street time. P cycles local light, monsoon and forced moonlight. The lost-hour chapters can override time of day.
 
-On foot outside, holster your weapon with **X** if needed. Face a nearby roaming resident or officer within arm's reach and tap **U**. Each tap starts one punch when the previous punch has finished. A landed hit raises the alert, makes nearby residents flee and briefly staggers the target. A quick second hit can knock down a staggered resident. A missed punch does not raise the alert. The five story characters are protected. **J** still opens the journal.
+G, D, A, O and F on the radar mark the garage, dealer, arms shop, outfitter and food counter. Use phone waypoints to find them. Look for B at the launch, P at Cape Road Fuels and M at the mill. Follow the waterfront road north beyond the old edge of town. Fuel consumption is off. The petrol station is scenery.
 
-## Meeting people
+Stop next to a car to board. Hail approaching traffic with E, then wait for the driver to stop. Holding Shift as you board occupied traffic forces the driver out. Hard impacts dent the body, disable rear lamps and cause smoke. Fire disables propulsion. Get out when stationary. N cycles three original music loops and silence.
 
-Stay near the workshop at the start to meet Manoj, the night bus conductor. There are 14 roaming locals with named roles and two lines of inquiry each. Look for pale dots on the mini-map. They call out to Meera as she approaches on foot. Use T or click the greeting to start a conversation. Pick 1 or 2, press F to ask another question and Q to leave. Residents speak using an English voice installed locally if your browser makes one available. Captions are always provided with the HUD on. The speaker button also mutes spoken lines. This uses written dialogue choices and needs no microphone.
+Fists, pistol and carbine are available at the start. Buy the lathi, SMG, shotgun, armour and reserve ammunition at Harbour Arms. Three concealed pickups are near Coconut grove, the railway halt and Spice market. Walk over one to collect it. Approach a downed officer promptly to recover an SMG and rounds. Right-click to aim over the shoulder. The reticle follows a nearby eligible target. Mission characters are excluded from the street target list.
 
-## Street encounters
+Witnesses react to violence. Reports shorten the response delay. The first star brings foot patrols, the second adds a car, the third adds a roadblock and higher levels add units. A red circle shows the last search area. Break sight behind solid objects. Leaving the circle, hiding low, or boarding a different car unseen helps. Standing unarmed near an officer leads to a fine of up to ₹350 and a return to Radio Works. Losing all health sends Meera to the old hospital. Weapons stay in inventory and are holstered. Fast travel is unavailable during a pursuit, a sprint or a passenger trip. Re-entering the same vehicle repeatedly will not put police off your trail.
 
-- On foot outdoors, press X to draw or holster. Z swaps between the 9-round sidearm and the 24-round carbine. Z can also draw directly. Point at a resident or patrol officer and click to shoot. Hold to fire continuously. Press L to reload early. Empty magazines automatically refill with unlimited reserves.
-- Hold the right mouse button and drag to turn the camera. With a trackpad you can also use arrow keys to aim and Enter to fire down the center. Mounting the bike or opening the map puts the weapon away.
-- Discharging a weapon raises the alert. Hitting people increases the level faster. Neighbours run, and up to five police on foot follow Meera. Red dots on the mini-map indicate police. They can return fire, including while she rides the motorcycle.
-- Break sight behind buildings or outrun the patrol. After the last report goes quiet, staying unseen removes one star roughly every 5.5 seconds. If health reaches zero, Meera is detained and returns to the workshop with story progress intact. Health recovers when the alert clears.
-- Residents recover. Main mission characters are protected. Conversation history with passersby, weapons, injuries and alerts are temporary. Loading a save, resetting or using map travel clears street encounters. Story choices, missions and the save format are unchanged.
+## Saving
 
-## Run on a Mac
-
-1. Unzip the download and open the LastSignal folder.
-2. Double-click Play-Mac.command. The launcher uses Node.js if available and falls back to Python 3. It opens http://localhost:3000/ in your default browser.
-3. Keep the Terminal window open. Click Play game to start at Meera Radio Works, or Load game for local slots and backup files. Press Control+C in Terminal to stop the server when finished.
-
-If Finder cannot run the launcher, open Terminal, type `cd ` including the space, drag the extracted LastSignal folder into Terminal, then press Return. Run `bash Play-Mac.command`. If neither runtime is installed, install the LTS release from https://nodejs.org and reopen Terminal.
-
-## Run from a terminal on any desktop
-
-Open a terminal in the folder containing package.json and choose one command.
-
-- With Node.js, run `npm start` or `node serve.cjs`.
-- With Python, run `python3 -m http.server 3000 --bind 127.0.0.1 --directory site`. On Windows you can use `py -3` in place of python3.
-
-Visit http://localhost:3000/ in a current desktop browser with WebAssembly enabled. Opening index.html directly uses a file URL, which blocks the game asset requests. If port 3000 is busy on Mac, run `PORT=3100 npm start` and use http://localhost:3100/. Ports and hostnames have separate save storage.
-
-## First steps
-
-Use the mouse or trackpad to drag the camera. Walk with WASD, run with Shift, and press F at the striped awning. Use E for the bike, Space to brake or climb, T to talk, M for the map, B for missions, K to save and load, P for weather and O for photo mode. Use G to adjust graphics. The web edition starts on Low unless the browser has a saved preference. A keyboard and mouse or trackpad are required for gameplay.
-
-This version starts with the title menu and the existing Dead Frequency mission. It does not include the proposed new opening cinematic. This is the WebGL and WebAssembly edition based on Build 11. It uses the game's C++ logic and a Three.js renderer.
-
-## Image quality
-
-The browser edition uses Three.js r171 with WebGL 2. Press G outside a conversation or the map, choose a number and press G to close. Your old preset numbers are preserved. The first time you select a higher tier the browser will fetch extra local texture maps. Allow time for them to arrive. Higher settings require substantial graphics memory.
-
-| Key | Preset | Maximum 3D pixels | Shadow side | Hero detail |
-|---|---|---:|---:|---:|
-| 1 | Low | 650,000 | 768 | 1K |
-| 2 | Medium | 1,350,000 | 1536 | 1K |
-| 3 | High | 3,700,000 | 2560 | 2K |
-| 4 | Ultra / 4K | 8,294,400 | 4096 | 4K |
-
-Ultra uses the browser viewport times devicePixelRatio, capped at 3840 × 2160 while keeping the aspect ratio. Select Dynamic resolution off in G for fixed-resolution screenshots. A smaller physical viewport will produce a smaller image. The scene pixel count is reported separately from the HTML and vector interface. Use the in-game full-screen control to get the largest viewport.
-
-Dynamic resolution is enabled by default. It measures groups of frames and adjusts the linear scale from 62% to 100% of that preset's starting resolution. This helps with pixel cost. It cannot fix CPU or memory bottlenecks. On an M2 with 8 GB start on Low. If the browser loses its WebGL context, close other heavy tabs and reload. To reset only the graphics preference for a local copy, in the browser console on that origin run `localStorage.removeItem('signal.graphics')` then reload. Never clear site data unless you have backed up your save slots.
-
-Press P to cycle story light, monsoon and moonlight. O enters the camera while outside, Space downloads the scene as a PNG and O returns to play. V shows Meera while standing still.
-
-## Performance check on your hardware
-
-Set browser zoom to 100%, choose High in G, disable dynamic resolution and enable Show frame rate. Note the 3D pixel size. Let the shaders and maps load. Spend a minute each on Market Lane, looking over the promenade and riding during the monsoon. Record frame rate along with browser, GPU, display size and power mode. Repeat with adaptive resolution if needed. The included materials do not establish any laptop frame rate.
-
-## Save progress before changing sites
-
-Save manually with K, a slot number and S. The three slots are stored in that browser profile for that exact origin. To move a save between localhost, a hosted address or a previous build, load the old save on the original site. Press K and choose Download current game. At the destination, choose Load game, Open backup, select the .tls file and press L. Save to a slot on the new site.
-
-## Deploy yourself
-
-Upload the contents of site/ with index.html at the top level, or use the separate static ZIP with a host that unpacks ZIPs. The host must serve files over HTTP or HTTPS. Keep all paths, filename case, credits.txt and THREE-LICENSE.txt intact. Assets use relative URLs, so a subfolder ending in / also works.
-
-For a host that imports a repository, choose a static site, leave the build command empty and set the publish directory to site. Only static file serving is required in production. Serve .js as text/javascript, .wasm as application/wasm and .bin and .hdr as application/octet-stream. Do not rewrite missing assets to index.html. If setting a strict content security policy, allow same-origin scripts and WebAssembly compilation, plus data images and blob downloads.
-
-## Editing and rebuilding
-
-Edit site/index.html, site/title.css and site/title.js for the menu. The HUD uses site/game.css. For the renderer, edit src/, run npm install once with network access, then npm run build. That replaces only site/game.js. The C++ code is in core/. To rebuild the logic, put Zig 0.13.0 on your PATH and run sh build-core.sh. It replaces site/assets/game.wasm and site/assets/software.wasm. Given a full asset set, python3 standalone.py writes the single-file copy to the parent folder. All other assets are already included.
-
-The included server binds to 127.0.0.1 and serves only site/. No files are deployed by these commands.
+Press K, choose a slot, then S. Confirm overwrites with S again. Press L twice to restore a slot. Use Download current game for a portable .tls and Open backup followed by L to import one. Keep an independent copy of older saves. New saves include the original 80-byte story recording and a checksummed NS01 extension for a total of 216 bytes. Only the new version reads the extension. Original 80-byte saves receive default inventory and ₹4,200. Vehicle deeds, money, magazines, reserves, health, armour, jacket, collected caches, errands and town clock are saved. Street conversations, live pursuits, traffic and temporary minigame inputs are session state.

@@ -304,34 +304,60 @@ inline void boat(Pen d,int m){
     d.ball(Bulb,{-369,0,259},{26,26,26});
     d.ball(Bulb,{60,0,508},{25,25,25});
 }
+#include "North.inl"
 inline void streetSet(Pen d,V eye){
     d.box(0x286f77,{0,-50600,-153},{280000,280000,18});
-    d.box(0x929252,{0,4000,-104},{100000,92000,188});
-    d.box(0xc6a47a,{0,-38200,-10},{100000,7600,10});
+    d.box(0x929252,{10000,4000,-104},{120000,92000,188});
+    d.box(0xc6a47a,{10000,-38200,-10},{120000,7600,10});
     for(auto j:Docks){
         d.box(j.x==15900?0x9d9b55:Deck,{j.x,-42000-j.length/2,-124},{2*j.half,j.length+4,237});
         d.box(Sand,{j.x,-41500-j.length/2,-6},{747,j.length+1200,6});
     }
     for(int i=0;i<8;i++){
         float a=Avenues[i],x=Streets[i];
-        d.box(0xcfa47a,{0,a,-7},{100000,1290,9});
-        d.box(0x555960,{0,a,-4},{100000,855,7});
+        d.box(0xcfa47a,{10000,a,-7},{120000,1290,9});
+        d.box(0x555960,{10000,a,-4},{120000,855,7});
         d.box(0xcfa47a,{x,4700,-8},{1240,90400,8});
         d.box(0x606164,{x,4700,-5},{809,90400,7});
         if(absf(a-eye.y)<12500){
             for(int j=-55;j<56;j++){
                 const float u=int(eye.x/480+j)*480.f;
-                if(absf(u)<49800)d.box(0xf8deac,{u,a,.05f},{206,10,.24f});
+                if(u>-49800&&u<69800)d.box(0xf8deac,{u,a,.05f},{206,10,.24f});
             }
             for(int sign=-1;sign<=1;sign+=2){
                 float last=-50000;
                 for(int l=0;l<=8;l++){
-                    const float end=l==8?50000:Streets[l]-450;
+                    const float end=l==8?70000:Streets[l]-450;
                     d.box(White,{(last+end)*.5f,a+sign*382,.15f},{end-last,7,.25f});
                     last=end+900;
                 }
             }
         }
+    }
+    if(eye.x>38000&&eye.y< -26000)for(int end=0;end<2;end++){
+        const float gx=end?68200:50800;
+        for(int sign=-1;sign<=1;sign+=2){
+            const float gy=-40500+sign*789.f;
+            d.box(Iron,{gx,gy,319},{26,28,638});
+            d.box(0x13706e,{gx,gy,136},{66,68,272});
+            for(int j=0;j<3;j++)d.box(White,{gx,gy,45+j*73.f},{70,70,20});
+        }
+        d.box(0x13706e,{gx,-40500,610},{37,1610,111});
+        d.box(0xe7a632,{gx,-40500,552},{42,1610,12});
+        if(absf(gx-eye.x)<8800){
+            for(int j=-14;j<=14;j++){
+                d.box(j%2?White:Iron,{gx-25,-40500+51.f*j,610},{15,51,55});
+                for(int r=0;r<2;r++)d.box((j+r)%2?White:Iron,{gx+46.f*r,-40500+46.f*j,2},{46,46,1});
+            }
+        }
+    }
+    d.box(0x555960,{60000,-40500,0},{19999,1450,1});
+    d.box(0x606164,{59400,4700,-4},{1340,90900,8});
+    d.box(0xcfa47a,{55600,-39100,-2},{2960,1720,6});
+    for(int i=0;i<39;i++){
+        float x=50200+i*505.f;
+        for(int k=-1;k<=1;k+=2)d.box(White,{x,-40500+360.f*k,1},{270,11,1});
+        d.box(0xe7a632,{x,-40500,1},{505,15,1});
     }
     d.box(0x876755,{0,22700,-6},{100000,590,6});
     for(int k=-1;k<=1;k+=2)d.box(Stone,{0,22700+k*83.f,1},{100000,16,5});
@@ -340,12 +366,13 @@ inline void streetSet(Pen d,V eye){
         if(absf(x)<49980)d.box(Timber,{x,22700,.3f},{31,301,2});
     }
     for(int j=-7;j<8;j++)for(int s=-1;s<=1;s+=2){
-        d.ball(0x637864,{s*59800.f,j*8050.f,0},{19950,17500,9000+5310*sinf(j*10.f)});
+        d.ball(0x637864,{(s>0?81700.f:-59800.f),j*8050.f,0},{19950,17500,9000+5310*sinf(j*10.f)});
         d.ball(0x668778,{j*8200.f,59800,0},{19950,18100,9500+4600*sinf(j*7.f)});
     }
     for(int i=0;i<3;i++){
         Jetty j=Docks[i];
         for(int k=-1;k<=1;k+=2)for(int l=0;l<2;l++){
+            if(i==1&&k==1)continue;
             d.origin={j.x+k*(j.half+490.f),-43800-1780.f*l,0};
             if((d.origin-eye).length()<20600){d.basis=turn(Pi*.5f+.04f*l);boat(d,i+l);}
         }
@@ -441,6 +468,8 @@ inline void scenery(Pen d,V eye){
             continue;
         }
         switch(b.kind){
+        case Pump:forecourt(d,close);break;
+        case Factory:factory(d,close);break;
         case Radio: case Home: case Market: case Ferry:facade(d,b,close);break;
         case Clinic:case Hospital:clinic(d,b);break;
         case Beacon:tower(d);break;

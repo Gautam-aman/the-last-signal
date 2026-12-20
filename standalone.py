@@ -8,7 +8,7 @@ html=text('index.html')
 html=re.sub(r'<link rel="preload".*?>','',html)
 html=html.replace('./mark.svg','data:image/svg+xml;base64,'+data(site/'mark.svg'))
 html=html.replace('href="credits.txt" target="_blank"','href="#" id="credits"')
-for css in ['game.css','title.css']:
+for css in ['game.css','title.css','town.css']:
  code=re.sub('url\\("assets/([^"]+)"\\)',lambda m:'url("data:image/jpeg;base64,'+data(site/'assets'/m[1])+'")',text(css))
  html=html.replace(f'<link rel="stylesheet" href="./{css}">','<style>'+code+'</style>')
 html=html.replace('<script defer src="./title.js"></script>','')

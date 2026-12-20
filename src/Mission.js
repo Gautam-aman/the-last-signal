@@ -175,7 +175,7 @@ export function missionView(wasm,tap){
     $('bearing').style.transform='rotate('+bearing+'rad)';$('bearing').hidden=!!done;
     $('range').textContent=done?'FREE ROAM':(following?text(80+guide):a[79]?'Relay room':text(5))+' · '+Math.round(distance)+' m';
     position.set(x,-y,following?211:z+a[88]).project(camera);
-    target.hidden=!!done||(following?a[44]===guide:!!ready)||position.z>1||position.z<0||Math.abs(position.x)>.92||Math.abs(position.y)>.82;
+    target.hidden=!!done||(following?a[44]===guide:!!ready)||position.z>1||position.z<0||Math.abs(position.x)>.92||Math.abs(position.y)>.82||(position.x>.53&&position.y>.24);
     $('tracker').classList.toggle('onscreen',!target.hidden);
     if(!target.hidden){
        target.style.left=(position.x+1)*50+'%';target.style.top=(1-position.y)*50+'%';

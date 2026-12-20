@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Last Signal | Supercars</title>
+<title>The Last Signal | Neeram · Build 16</title>
 <meta name="description" content="A third-person mystery on the Indian coast. Follow Meera through the lost hour in Neeram.">
 <meta name="theme-color" content="#081722">
 <link rel="icon" href="./mark.svg">
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./title.css">
 <script defer src="./title.js"></script>
+<link rel="stylesheet" href="./town.css">
 </head>
 <body class="at-title">
 <div id="titleScreen">
@@ -38,17 +39,21 @@
   <button class="dismiss" aria-label="Close controls" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
   <div class="keylist">
    <div>Move <kbd>W A S D</kbd></div><div>Look around <kbd>Drag mouse</kbd></div>
-   <div>Run <kbd>Shift</kbd></div><div>Climb or brake <kbd>Space</kbd></div>
-   <div>Ride, drive or exit <kbd>E</kbd></div><div>Inspect or advance <kbd>F</kbd></div>
+   <div>Sprint <kbd>Shift</kbd></div><div>Jump, climb or handbrake <kbd>Space</kbd></div>
+   <div>Ride, drive or exit <kbd>E</kbd></div><div>Interact <kbd>F</kbd></div>
    <div>Talk <kbd>T</kbd></div><div>Choose a reply <kbd>1 / 2</kbd></div>
-   <div>Punch unarmed <kbd>U</kbd></div><div>Car horn <kbd>Shift</kbd></div>
-   <div>Draw or holster <kbd>X</kbd></div><div>Fire <kbd>Click / Enter</kbd></div>
-   <div>Switch weapon <kbd>Z</kbd></div><div>Reload <kbd>L</kbd></div>
+   <div>Punch <kbd>U</kbd></div><div>Car horn <kbd>Shift</kbd></div>
+   <div>Draw or holster <kbd>X</kbd></div><div>Fire <kbd>LMB / Enter</kbd></div>
+   <div>Weapon wheel <kbd>Hold Tab</kbd></div><div>Reload <kbd>R</kbd></div>
    <div>Map <kbd>M</kbd></div><div>Missions <kbd>B</kbd></div>
    <div>Save or load <kbd>K</kbd></div><div>Picture quality <kbd>G</kbd></div>
+   <div>Shoulder aim <kbd>RMB</kbd></div><div>Cover <kbd>Q</kbd></div>
+   <div>Crouch or swap GT <kbd>C</kbd></div><div>Phone <kbd>↑</kbd></div>
+   <div>Pull driver out <kbd>Shift E</kbd></div><div>Car radio <kbd>N</kbd></div>
+   <div>Blood effects <kbd>Y</kbd></div><div>Switch firearm <kbd>Z</kbd></div>
    <div>Weather <kbd>P</kbd></div><div>Photo mode <kbd>O</kbd></div>
   </div>
-  <p>Use a keyboard and mouse or trackpad. Gold cars on the mini-map are supercars. Stop and press C to switch models. Press E beside a parked car or hail a passing one. Press T near a resident. While armed, point to aim and right-drag to turn. Evade patrols by breaking sight.</p>
+  <p>Use a keyboard and mouse or trackpad. Gold cars on the mini-map are supercars. Stop and press C to switch models. Press E beside a parked car or hail a passing one. Press T near a resident. Choose a numbered topic or type a question. Use F to ask again and Q to leave. While armed, point to aim and right-drag to turn. Evade patrols by breaking sight.</p>
  </dialog>
 </div>
 <template id="world">
@@ -104,7 +109,11 @@
 
 <img alt="" hidden id="sunset" data-file="assets/sunset.jpg"><main id="hud">
 <div id="injury"></div>
+<div id="navRoute" hidden><b>↑</b><span></span></div>
 <div id="incident" hidden>
+ <div class="vitals"><span id="townClock"></span><strong id="balance"></strong></div>
+ <div class="vitals"><span id="stance"></span><small>NEERAM</small></div>
+ <div class="vitals"><span>Armour</span><progress id="vest" value="0" max="100"></progress><span id="protection">0</span></div>
  <div id="dispatch" hidden><div id="badges"></div><span id="policeState"></span></div>
  <div id="arsenal" hidden><span id="ammo"></span><strong id="rounds"></strong></div>
  <div class="vitals"><span>Health</span><progress id="health" value="100" max="100"></progress><span id="strength">100</span></div>
@@ -114,7 +123,8 @@
 <div id="encounter" hidden>
  <div><small id="chatWho"></small>
  <p id="chatReply" hidden></p><p id="chatWords" aria-live="polite"></p>
- <div id="chatChoices"><button id="ask0"><b>1</b><span></span></button><button id="ask1"><b>2</b><span></span></button></div>
+ <div id="chatChoices"></div>
+ <form id="chatForm"><input id="chatField" aria-label="Ask a local" autocomplete="off" maxlength="140" placeholder="Ask in your own words · offline"><button type="submit">Ask ↵</button></form>
  <div id="chatNav"><button id="again" hidden><b>F</b> Ask something else</button><button id="goodbye"><b>Q</b> Goodbye</button></div>
  </div>
 </div>
@@ -143,7 +153,7 @@
 </section></div>
 </main>
 <div id="map" hidden>
-<aside><small>Malabar coast &nbsp; / &nbsp; 1 km × 1 km</small><h2>Neeram</h2>
+<aside><small>Malabar coast &nbsp; / &nbsp; 1 km × 1.2 km</small><h2>Neeram</h2>
 <div id="places"></div>
 <div id="actions"><button id="mark"><b>Space</b> Set pin</button><button id="go"><b>Enter</b> Travel</button></div>
 <button id="clear">C &nbsp; Clear pin</button>

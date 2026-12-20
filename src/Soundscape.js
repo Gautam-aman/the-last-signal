@@ -70,9 +70,9 @@ export function ambience(ctx){
     const kind=a[100],fraction=a[7]/Math.max(1,a[102]);
     const stage=Math.min(5,Math.floor(fraction*6)),rpm=.19+Math.min(.8,(fraction*6-stage)*.36+Math.min(.44,stage*.22));
     exhaust.gain.setTargetAtTime(kind&&!a[25]?(.009+rpm*.025):0,t,.065);
-    voice.frequency.setTargetAtTime([1,205,364,265][kind]*rpm,t,.045);
-    resonance.frequency.setTargetAtTime(420+rpm*[0,580,1260,890][kind],t,.085);
-    motor.frequency.setTargetAtTime(kind?[0,69,111,93][kind]*rpm+13:car?29+(a[7]/(1+gear*.58))*.062:22+rev*41+2*Math.sin(t*9),t,.13);
+    voice.frequency.setTargetAtTime([1,205,364,265,195,155,310,340,122,168][kind]*rpm,t,.045);
+    resonance.frequency.setTargetAtTime(420+rpm*[0,580,1260,890,470,410,810,960,275,320][kind],t,.085);
+    motor.frequency.setTargetAtTime(kind?[0,69,111,93,63,52,84,99,38,47][kind]*rpm+13:car?29+(a[7]/(1+gear*.58))*.062:22+rev*41+2*Math.sin(t*9),t,.13);
     engine.gain.setTargetAtTime(a[10]&&!a[25]?.038+rev*.056:0,t,.13);
  }};
 }

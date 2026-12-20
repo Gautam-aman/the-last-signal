@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const w=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('site/assets/game.wasm')),{env:{cosf:Math.cos,sinf:Math.sin,atan2f:Math.atan2,memcpy:(d,s,n)=>{new Uint8Array(w.memory.buffer).copyWithin(d,s,s+n);return d},memset:(d,v,n)=>{new Uint8Array(w.memory.buffer).fill(v,d,d+n);return d}}}).exports;
+const b=new Uint32Array(w.memory.buffer,w.wallet(),32);
+w.update(.05,0,0,0,0,0,0);assert.equal(w.order(2,4),0);b[2]=63;
+for(let i=0;i<6;i++)assert.equal(w.order(2,i),1);
+assert.equal(w.order(2,3),1);w.update(.05,0,0,0,4,0,-1);
+assert.ok(w.record(2,4123));assert.equal(b[5],23);console.log('PASS WASM weapon wheel and saved SMG magazine');
+w.update(.05,0,0,0,8192,0,0);
+const readout=new Float32Array(w.memory.buffer,w.walkers(),896);
+assert.equal(readout[894],1);
+w.update(.05,0,0,0,0,0,0);w.walkers();
+assert.equal(readout[894],0);assert.equal(readout[893],-1);
+console.log('PASS RMB mode and reticle release in WASM');

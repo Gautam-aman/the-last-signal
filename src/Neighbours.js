@@ -1,4 +1,4 @@
-// name, occupation, call-out, Meera's two questions and the local's answers
+import {extras,third,intent,META,TOWN,duties} from './Residents.js';
 export const neighbours=[
  ['Thomas','Boat carpenter','Meera! Hear that knocking under the pier?','Is it a loose plank?','I’ve nailed it down twice. It knocks three times when the light turns.','Did Arun hear it?','He used to knock back. Made a proper game of it.'],
  ['Latha','Florist','Meera, take some jasmine for the shop.','What do I owe you?','One song on that old radio. Something my mother would dance to.','Who ordered the rest?','Someone pays for a string every evening. In the morning it’s still here.'],
@@ -15,6 +15,8 @@ export const neighbours=[
  ['Nisha','Spice trader','Meera, smell that? The first rain’s coming.','How do you know?','The pepper sacks give it away long before the clouds do.','Still open this late?','I’m waiting for a delivery. The receipt says I signed for it an hour ago.'],
  ['Gopal','Coconut grower','Meera, mind the fallen fronds.','Was there a storm?','The trees say yes. Everyone in my house slept through it.','Can you see the sea from here?','Climb the hill on a clear night. The lighthouse shines right through the leaves.']
 ];
+neighbours.forEach((p,i)=>p.push('Tell me about your day.',third[i]));
+neighbours.push(...extras);
 export function neighbourUI(s,clear){
  const $=id=>document.getElementById(id),hud=$('hud'),panel=$('encounter'),call=$('callout');
  let current=-1,previous=-1,choice=-1,commands=0;
@@ -24,49 +26,74 @@ export function neighbourUI(s,clear){
     until=performance.now()+words.length*62;
     if(!synth||$('soundSwitch').getAttribute('aria-pressed')==='true')return;
     const options=synth.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang));
-    if(!options.length)return;
+    if(!options.length||!window.SpeechSynthesisUtterance)return;
     const say=new SpeechSynthesisUtterance(words);
     say.voice=options.find(v=>v.lang==='en-IN')||options[index%options.length];
     say.rate=.98;say.pitch=.9+(index%4)*.07;
     synth.cancel();synth.speak(say);
  }
  $('soundSwitch').addEventListener('click',()=>synth?.cancel());
+ const field=$('chatField'), replies=$('chatChoices');
+ const mood=i=>s[META+4*i+1];
+ const hello=i=>mood(i)<0?'Keep your distance. I saw what happened.':s[TOWN+1]?'Quickly, Meera. This rain is getting through my shirt.':neighbours[i][2];
+ function option(key,text,action,asked=false){
+   const btn=document.createElement('button'),label=document.createElement('b');
+   label.textContent=key;btn.append(label,document.createTextNode(text));
+   btn.onclick=action;btn.classList.toggle('asked',asked);replies.append(btn);
+ }
  function question(){
-    const r=neighbours[current];
-    choice=-1;
-    $('chatWho').textContent=r[0]+'   /   '+r[1];
-    const welcome=history.has(current)?'Still thinking about it, Meera? What else did you want to ask?':r[2];
-    $('chatWords').textContent=welcome;
-    $('chatReply').hidden=true;
-    $('chatChoices').hidden=false;$('again').hidden=true;
-    for(let i=0;i<2;i++){
-        const b=$('ask'+i);b.lastChild.textContent=r[3+i*2];
-        b.classList.toggle('asked',!!(history.get(current)&(1<<i)));
-    }
-    voice(welcome,current);
+   const r=neighbours[current],meta=META+4*current;
+   choice=-1;
+   const moodText=['Shaken','Wary','Listening','Friendly','Trusting'][2+mood(current)];
+   $('chatWho').textContent=r[0]+'   /   '+r[1]+'   ·   '+moodText+'   ·   '+duties[s[meta]];
+   const welcome=mood(current)<0?hello(current):history.has(current)?
+     (mood(current)>0?'I was hoping you’d come back, Meera.':'Still thinking about it, Meera? What else?'):hello(current);
+   $('chatWords').textContent=welcome;
+   $('chatReply').hidden=true;$('again').hidden=true;replies.hidden=false;replies.replaceChildren();
+   for(let i=0;i<3;i++)option(i+1,r[3+i*2],()=>respond(i),!!(history.get(current)&(1<<i)));
+   option(4,'Where are you headed?',()=>respond(4));
+   if(r.length>9)option(5,r[9],()=>respond(3),!!(history.get(current)&8));
+   $('chatForm').hidden=false;field.value='';voice(welcome,current);
  }
- function respond(i){
-    if(current<0||choice!==-1)return;
-    choice=i;const r=neighbours[current];
-    history.set(current,(history.get(current)||0)|(1<<i));
-    $('chatReply').textContent='Meera   /   '+r[3+i*2];$('chatReply').hidden=false;
-    $('chatWords').textContent=r[4+i*2];$('chatChoices').hidden=true;$('again').hidden=false;
-    voice(r[4+i*2],current);
+ function respond(i,raw=''){
+   if(current<0||choice!==-1)return;
+   const r=neighbours[current],task=s[META+current*4];
+   choice=i===-1?7:i;
+   const asked=history.get(current)||0;
+   let line,reply;
+   if(i===4){line='Where are you headed?';reply=['I’m home. I was just getting some air.','I’m on shift. I’ll stop at the market before I go home.','The market. I promised to bring something back for dinner.','Home, at last. I’ve been on my feet all day.'][task];if(s[TOWN+1])reply+=' I should’ve brought an umbrella.';}
+   else if(i===5){line='I’m sorry. Can I help?';reply=mood(current)<0?'Give me a little time. I appreciate you asking.':'Just keep an ear on that radio for us.';commands|=1024}
+   else if(i===6){line='You’re hiding something.';reply='You can believe what you like. Leave my family out of it.';commands|=512}
+   else if(i<0){reply='I don’t know about that. Try asking about my work or the missing hour.'}
+   else {line=r[3+i*2];reply=r[4+i*2];if(asked&(1<<i))reply='Like I said, Meera. '+reply;}
+   history.set(current,asked|(1<<choice));
+   $('chatReply').textContent='Meera   /   '+(raw||line);$('chatReply').hidden=false;
+   $('chatWords').textContent=reply;field.blur();$('chatForm').hidden=true;replies.replaceChildren();
+   $('again').hidden=false;replies.hidden=i===5||i===6;
+   if(!replies.hidden){
+    option(1,'Thank you. Can I help?',()=>follow(5));option(2,'I don’t believe you.',()=>follow(6));
+   }
+   voice(reply,current);
  }
- function leave(){synth?.cancel();commands=32;clear()}
- $('callout').onclick=()=>{commands=16;clear()};
- $('ask0').onclick=()=>respond(0);$('ask1').onclick=()=>respond(1);
+ function follow(i){choice=-1;respond(i)}
+ function leave(){synth?.cancel();commands|=32;clear()}
+ call.onclick=()=>{commands=16;clear()};
  $('again').onclick=question;$('goodbye').onclick=leave;
+ $('chatForm').onsubmit=e=>{e.preventDefault();const raw=field.value.trim();if(raw)respond(intent(raw,neighbours[current]),raw)};
  function input(e){
-    if(current<0)return false;
-    if(e.code==='Tab'||(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code)))return true;
-    e.preventDefault();e.stopImmediatePropagation();
-    if(e.repeat)return true;
-    if(['Escape','KeyQ','KeyT'].includes(e.code))leave();
-    if(e.code==='Digit1')respond(0);
-    if(e.code==='Digit2')respond(1);
-    if(e.code==='KeyF'&&choice>=0)question();
-    return true;
+   if(current<0)return false;
+   e.stopImmediatePropagation();
+   if(e.target===field&&e.code!=='Escape')return true;
+   if(e.code==='Tab'||(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code)))return true;
+   e.preventDefault();if(e.repeat)return true;
+   if(['Escape','KeyQ','KeyT'].includes(e.code))leave();
+   const d=Number(e.code.slice(5));
+   if(choice===-1&&e.code==='Digit5'&&neighbours[current].length>9)respond(3);
+   if(e.code.startsWith('Digit')&&d>=1&&d<=4){
+    if(choice===-1)respond(d===4?4:d-1);else if(!replies.hidden&&d<=2)follow(4+d);
+   }
+   if(e.code==='KeyF'&&choice>=0)question();
+   return true;
  }
  function show(a){
     if(s[10]!==current){
@@ -78,8 +105,8 @@ export function neighbourUI(s,clear){
     if(i>=0){
        const r=neighbours[i];
        $('localName').textContent=r[0]+'  ·  '+r[1];
-       $('greet').textContent=s[9]===i?r[2]:'Talk to '+r[0];
-       if(s[9]===i&&previous!==i)voice(r[2],i);
+       $('greet').textContent=s[9]===i?hello(i):'Talk to '+r[0];
+       if(s[9]===i&&previous!==i)voice(hello(i),i);
        call.classList.toggle('lifted',!!a[29]||!!a[6]);
     }
     if(previous>=0&&i<0&&current<0)synth?.cancel();

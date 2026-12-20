@@ -1,4 +1,6 @@
 // Original right-hand drive compact saloon and family estate. +X points toward the bonnet.
+import {passenger} from './Jobs.js';
+import {utility,wreck} from './Utility.js';
 import * as T from 'three';
 import {kit,finish,V} from './Metalwork.js';
 import {sportsBody,sportWheel} from './GrandTour.js';
@@ -139,7 +141,7 @@ function plate(i){
  return new T.Mesh(new T.PlaneGeometry(50,11).rotateX(Math.PI/2).rotateZ(-Math.PI/2),new T.MeshStandardMaterial({map}));
 }
 export function automobiles(wasm,scene,hero){
- const buffer=new Float32Array(wasm.memory.buffer,wasm.traffic(),404);
+ const buffer=new Float32Array(wasm.memory.buffer,wasm.traffic(),8+13*44);
  const models=[false,true].map(wagon=>[paintedShell(wagon,false),paintedShell(wagon,true)]);
  const tyres=[rim(false),rim(true)],units=[],drivers=[];
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
@@ -149,15 +151,18 @@ export function automobiles(wasm,scene,hero){
  const stop=tail.clone();stop.emissiveIntensity=3.8;
  const specials=[],wheels=[],garage=[];
  function build(i,kind){
-   if(kind&&!specials[kind]){
+   const sport=kind>0&&kind<=3;
+   if(sport&&!specials[kind]){
      specials[kind]=[false,true].map(lod=>sportsBody(kind,lod,tail));
      wheels[kind]=[false,true].map(lod=>sportWheel(kind,lod));
    }
-   const rims=kind?wheels[kind]:tyres;
+   const rims=sport?wheels[kind]:tyres;
    const root=new T.Group(),body=new T.Group(),axles=[],layers=[];
    root.add(body);scene.add(root);
    for(let j=0;j<2;j++){
-      const model=(kind?specials[kind]:models[i%2])[j].clone();body.add(model);
+      const model=kind>=6?utility(kind,j,tail):(sport?specials[kind]:models[+(kind===4||kind===5)])[j].clone();
+      if(kind===4)model.scale.set(.84,.93,.98);
+      if(kind===5)model.scale.set(1.06,1.09,1.24);body.add(model);
       const lamps=[];
       for(const mesh of model.children){
          if(mesh.material===pearl)mesh.material=paints[i%8];
@@ -168,16 +173,41 @@ export function automobiles(wasm,scene,hero){
    }
    const tag=plate(i);tag.position.set(kind?-218:-213.5,0,kind?45:54);if(kind)tag.scale.setScalar(.79);body.add(tag);
    for(const x of (kind?[-134,132]:[-131,130]))for(const y of (kind?[-83,83]:[-81,81])){
-     const pivot=new T.Group(),wheel=rims[1].clone();pivot.add(wheel);pivot.position.set(x,y,kind?34:32);root.add(pivot);axles.push({pivot,wheel});
+     if(kind===9||kind===7&&y<0||kind===6&&x>0&&y<0)continue;
+     const pivot=new T.Group(),wheel=rims[1].clone();pivot.add(wheel);pivot.position.set(x,y,kind?34:32);if(kind===4)pivot.position.x*=.84;
+     if(kind===5)pivot.scale.setScalar(1.13);
+     if(kind===6||kind===7){pivot.scale.set(.78,.6,.78);pivot.position.set(x>0?80:-79,x>0||kind===7?0:y*.69,25);}
+     root.add(pivot);axles.push({pivot,wheel});
    }
    const shade=new T.Mesh(new T.PlaneGeometry(593,283),shadow);shade.position.z=1.4;root.add(shade);
-   return {root,body,layers,axles,tag,kind,rims};
+   const signals=[];
+   if(i>=38&&i<=41){
+     for(const j of [-1,1]){
+       const light=new T.Mesh(new T.BoxGeometry(23,48,12),new T.MeshBasicMaterial({color:j===1?0x2864fa:0xe93021}));
+       body.add(light);light.position.set(-21,25*j,157);signals.push(light);
+     }
+   }
+   return {root,body,layers,axles,tag,kind,rims,signals};
  }
+ const riders=new Map();
+ const raceBook=new Uint32Array(wasm.memory.buffer,wasm.wallet(),32);
+ const far=new T.InstancedMesh(new T.BoxGeometry(),ink,44*3),frame=new T.Object3D(),local=new T.Object3D();
+ far.frustumCulled=false;scene.add(far);
  function sync(a,quality){
+   far.count=0;
+   for(const actor of riders.values())actor.group.visible=false;
    let used=0;
-   for(let i=0;i<33;i++){
+   for(let i=0;i<buffer[5];i++){
      let o=8+i*12;const x=buffer[o],y=-buffer[o+1],yaw=-buffer[o+2];
      const distance=Math.hypot(a[0]-x,-a[1]-y);
+     if(!a[79]&&distance>(document.body.dataset.renderer==='cpu'?3850:5350)&&distance<14500&&buffer[o+11]<6&&i<38){
+       if(units[i])units[i].root.visible=false;
+       frame.position.set(x,y,0);frame.rotation.z=yaw;frame.updateMatrix();
+       for(const [z,w,d,h] of [[25,303,168,44],[64,411,182,61],[113,212,152,50]]){
+         local.position.z=z;local.scale.set(w,d,h);local.updateMatrix();far.setMatrixAt(far.count++,local.matrix.premultiply(frame.matrix));
+       }
+       continue;
+     }
      if(a[79]||distance>[5600,7800,9100,11200][quality]){
        if(units[i])units[i].root.visible=false;
        continue;
@@ -189,12 +219,15 @@ export function automobiles(wasm,scene,hero){
        units[i]=pool[kind]??=build(i,kind);
      }
      const {root,body,layers,axles,tag,rims}=units[i];
+     units[i].signals.forEach((m,j)=>m.visible=(Math.floor(a[14]*7)%2===j));
      root.visible=true;root.position.set(x,y,0);root.rotation.z=yaw;
      const detail=+(distance<(document.body.dataset.renderer==="cpu"?900:2500));
      body.rotation.set(-buffer[o+6],buffer[o+7],0);
-     tag.visible=!!detail;
+     tag.visible=!!detail&&kind<6;
+     if(kind===9){root.position.z=-28+5*Math.sin(a[14]*2);body.rotation.x+=.035*Math.sin(a[14]*1.8)}
+     const damage=buffer[8+12*buffer[5]+i];wreck(units[i],damage,a[14]);
      layers[1-detail].model.visible=false;layers[detail].model.visible=true;
-     layers[detail].lamps.forEach(mesh=>mesh.material=buffer[o+8]?stop:tail);
+     layers[detail].lamps.forEach(mesh=>mesh.material=damage>=25?ink:buffer[o+8]?stop:tail);
      for(const {pivot,wheel} of axles){
         if(pivot.position.x>0)pivot.rotation.z=-buffer[o+4];
         wheel.rotation.y=buffer[o+5];
@@ -202,12 +235,22 @@ export function automobiles(wasm,scene,hero){
      }
      let driver=null;
      if(buffer[0]===i)driver=hero.group;
-     else if(buffer[o+9]&&distance<1760&&used<4){
-        const local=drivers[used++]??=character(wasm,scene,[1,4,0,5][i%4],31);
+     else if((buffer[o+9]||i>=38)&&distance<1760&&used<4){
+        const local=drivers[used++]??=character(wasm,scene,[1,4,0,5][i%4],101);
         driver=local.group;driver.visible=true;local.idle(a[14],distance);
      }
-     if(driver){driver.position.set(x+36*Math.sin(yaw),y-36*Math.cos(yaw),kind?(kind===1?-17:-23):i%2?5:0);driver.rotation.z=yaw;}
+     const fare=buffer[0]===i&&passenger(raceBook,kind);
+     if(fare){
+       if(!riders.has(fare))riders.set(fare,character(wasm,scene,fare==='Ajith'?0:3,101));
+       const rider=riders.get(fare),g=rider.group;
+       rider.idle(a[14],distance);g.visible=true;
+       const forward=kind===6?-83:0,side=kind===6?0:35;
+       g.position.set(x+forward*Math.cos(yaw)-side*Math.sin(yaw),y+forward*Math.sin(yaw)+side*Math.cos(yaw),kind===6?24:kind===5?16:kind>0&&kind<4?-19:0);
+       g.rotation.z=yaw;
+     }
+     if(driver){driver.position.set(x+(kind===8?120:0)*Math.cos(yaw)+(kind>=6?0:36)*Math.sin(yaw),y+(kind===8?120:0)*Math.sin(yaw)-(kind>=6?0:36)*Math.cos(yaw),kind>=6?[20,23,42,10][kind-6]:kind?(kind===1?-17:-23):i%2?5:0);driver.rotation.z=yaw;}
    }
+   far.instanceMatrix.needsUpdate=true;far.visible=far.count>0;
    for(let i=used;i<drivers.length;i++)drivers[i].group.visible=false;
  }
  return {buffer,sync};

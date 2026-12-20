@@ -51,6 +51,19 @@ struct MeeraPose {
         V pivot{.1f,0,144.1f};
         bone[2].pivot(pivot,bone[1].point(pivot),compose(turn(yaw*.75f),pitchBy(.09f-tilt*.62f)));
     }
+    void react(int kind){
+        // Protect the head, raise a phone to the ear or hold it out to film.
+        if(kind!=2&&kind!=3&&kind!=4&&kind!=6)return;
+        for(int i=0;i<2;i++){
+            if(!i&&kind!=2&&kind!=4)continue;
+            float sign=i?1:-1;
+            V a{.35f,sign*16.04f,131.77f},b{.75f,sign*32.42f,113.88f},c{14.79f,sign*43.83f,101.38f};
+            V dest=kind==3?V{8,13,148}:kind==4?V{35,sign*6,139}:V{11,sign*10,160};
+            Joint* arm=bone+6+6*i;
+            V palm=solve(arm,a,b,c,bone[1].point(a),dest,{.45f,sign*.39f,-1});
+            arm[2].pivot(c,palm,align({7,sign*4.2f,-6.7f},{.4f,0,1}));
+        }
+    }
     void punch(float t,int side){
         float extend=ease(t/.16f)*(1-ease((t-.18f)/.24f));
         float guard=ease(t/.08f)*(1-ease((t-.31f)/.15f));
@@ -66,6 +79,27 @@ struct MeeraPose {
             if(sign==side)pose=mix(pose,shoulder+V{47,sign*-7,4},extend);
             V palm=solve(arm,a,b,c,shoulder,mix(arm[2].point(c),pose,guard),{-.15f,sign*.52f,-1});
             arm[2].pivot(c,palm,align({7,sign*4.2f,-6.7f},V{guard,0,guard-1})); 
+        }
+    }
+    void kneel(){
+        for(auto& joint:bone)joint.offset.z-=33;
+        for(int i=0;i<2;i++){
+            float s=i?1:-1;Joint* leg=bone+3+6*i;
+            V a{0,s*9.85f,84.97f},b{3.17f,s*13.97f,46.53f},c{1.31f,s*17.09f,7.12f};
+            V foot=solve(leg,a,b,c,bone[0].point(a),{s*19,s*16,8},{1,s*.23f,0});
+            leg[2].pivot(c,foot,{});
+        }
+    }
+    void collapse(float t,int zone){
+        float bend=sinf(t*Pi);
+        for(int i=0;i<2;i++){
+            float s=i?1:-1;Joint* leg=bone+3+6*i;
+            V a{0,s*9.85f,84.97f},b{3.17f,s*13.97f,46.53f},c{1.31f,s*17.09f,7.12f};
+            V foot=solve(leg,a,b,c,bone[0].point(a),{13*bend,s*(18+t*10),9+(zone==1?35:18)*bend},{1,s*.5f,0});
+            leg[2].pivot(c,foot,pitchBy(.5f*t));
+            V u{.35f,s*16.04f,131.77f},e{.75f,s*32.42f,113.88f},w{14.79f,s*43.83f,101.38f};
+            V hand=solve(leg+3,u,e,w,bone[1].point(u),{12+bend*24,s*(34+29*t),95+(zone==3?49:25)*bend},{.1f,s,-1});
+            leg[5].pivot(w,hand,pitchBy(.4f*t));
         }
     }
     void seatedDriver(float steer){

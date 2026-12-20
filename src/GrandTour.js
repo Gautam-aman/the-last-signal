@@ -1,7 +1,7 @@
 // Original two-seat bodies for Neeram. The common hardpoints are the hubs and driver.
 import * as T from 'three';
 import {kit,finish} from './Metalwork.js';
-export const titles=['','Varuna GT','Agni R','Tara S'];
+export const titles=['Saloon','Varuna GT','Agni R','Tara S','Cove hatch','Range SUV','Auto-rickshaw','Kite scooter','Parcel truck','Fishing launch'];
 const coats=[0,0x0069c9,0xf33d14,0xe1e5e4],trim=[0,0x09192f,0x201e22,0x103731];
 const coat=n=>finish(n,.19,.42,{side:T.DoubleSide,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.42});
 const carbon=finish(0x14191e,.38,.38,{side:T.DoubleSide}),mesh=finish(0x05080c,.55,.07,{side:T.DoubleSide}),

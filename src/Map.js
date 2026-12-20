@@ -1,8 +1,12 @@
+import {stops} from './Phone.js';
+import {current} from './Jobs.js';
+import {COUNT,POLICE,TOWN} from './Residents.js';
 const $=id=>document.getElementById(id);
 const names=['Meera Radio Works','Fish landing','Lighthouse',"Dr. Nila’s clinic",'Old hospital','Railway halt','Ferry pier','Spice market','Coconut grove'];
 const areas=['Market Lane','Fish Landing','Lighthouse Point','Clinic Road','Old Hospital','Railway Halt','Ferry Pier','Spice Market','Coconut Grove'];
 const gold='#ffca63',blue='#183637',cream='#fff5d6',aqua='#507b80';
 export function townMap(wasm,tap){
+ const wallet=new Uint32Array(wasm.memory.buffer,wasm.wallet(),32);
  const arr=new Float32Array(wasm.memory.buffer,wasm.atlas(),20000*17).slice();
  let ptr=0;
  const coords=names.map(()=>[arr[ptr++],arr[ptr++]]);
@@ -11,20 +15,20 @@ export function townMap(wasm,tap){
  const count=arr[ptr++],lots=[];
  for(let i=0;i<count;i++)lots.push(arr.slice(ptr,ptr+=7));
  const paper=document.createElement('canvas');
- paper.width=paper.height=1500;
+ paper.width=1500;paper.height=1800;
  let ctx=paper.getContext('2d');
- ctx.scale(.015,.015);ctx.translate(50000,50000);
- ctx.fillStyle=aqua;ctx.fillRect(-50000,-50000,100000,100000);
+ ctx.scale(.015,.015);ctx.translate(50000,70000);
+ ctx.fillStyle=aqua;ctx.fillRect(-50000,-70000,100000,120000);
  // Coastal depth contours, generated once on the chart backing.
  for(let i=0;i<5;i++){
    ctx.strokeStyle='#e3f1dd52';ctx.lineWidth=i%2?42:75;
    ctx.beginPath();
-   for(let v=-50000;v<=50000;v+=225)ctx.lineTo(-42300-1380*i+Math.sin(v/3300+i*.9)*318+Math.cos(v/827)*112,v);
+   for(let v=-70000;v<=50000;v+=225)ctx.lineTo(-42300-1380*i+Math.sin(v/3300+i*.9)*318+Math.cos(v/827)*112,v);
    ctx.stroke();
  }
- ctx.fillStyle='#cec39e';ctx.fillRect(-42000,-50000,92000,100000);
+ ctx.fillStyle='#cec39e';ctx.fillRect(-42000,-70000,92000,120000);
  for(const [x,half,len] of docks)ctx.fillRect(-42000-len,-x-half,len+10,2*half);
- ctx.fillStyle='#e7d5ac';ctx.fillRect(-42000,-50000,2760,100000);
+ ctx.fillStyle='#e7d5ac';ctx.fillRect(-42000,-70000,2760,120000);
  for(const [kind,x,y,w,h] of lots){
    if(kind===2||kind===10){
      ctx.fillStyle=kind===2?'#8e9972':'#849370';ctx.beginPath();ctx.arc(y,-x,kind===2?360:570,0,7);ctx.fill();
@@ -32,11 +36,12 @@ export function townMap(wasm,tap){
  }
  ctx.fillStyle='#9f9679';
  for(const x of rows)ctx.fillRect(-41000,-x-725,91000,1450);
- for(const y of cols)ctx.fillRect(y-732,-50000,1464,100000);
+ for(const y of cols)ctx.fillRect(y-732,-70000,1464,120000);
  ctx.fillStyle='#fff6d8';
  for(const x of rows)ctx.fillRect(-40500,-x-399,90500,798);
- for(const y of cols)ctx.fillRect(y-412,-50000,824,100000);
+ for(const y of cols)ctx.fillRect(y-412,-70000,824,120000);
  for(const [x,half,len] of docks)ctx.fillRect(-42000-len,-x-360,len+1500,720);
+ ctx.fillRect(-41225,-70000,1450,20000);ctx.fillRect(-40700,-60070,90700,1340);
  ctx.fillStyle='#594d44';ctx.fillRect(22624,-50000,152,100000);
  for(let i=-50000;i<50000;i+=520)ctx.fillRect(22414,i,572,95);
  for(const [kind,x,y,w,h,z] of lots)if(kind!==2&&kind!==10&&kind!==0){
@@ -60,7 +65,7 @@ export function townMap(wasm,tap){
  $('mark').onclick=()=>tap(32);$('go').onclick=()=>tap(8192);$('clear').onclick=()=>tap(16384);
  const hitMarkers=[];
  board.onclick=e=>{
-  const b=board.getBoundingClientRect(),x=50000-(e.clientY-b.top)/b.height*100000,y=(e.clientX-b.left)/b.width*100000-50000;
+  const b=board.getBoundingClientRect(),x=70000-(e.clientY-b.top)/b.height*120000,y=(e.clientX-b.left)/b.width*120000-60000;
   let choice=-1,r=4200;hitMarkers.forEach(([u,v],i)=>{const d=Math.hypot(u-x,v-y);if(d<r){choice=i;r=d;}});
   if(choice>=0)tap(32768<<choice);
  };
@@ -68,8 +73,15 @@ export function townMap(wasm,tap){
  function show(a,life,cars){
   const open=!!a[16],sel=a[17],pin=a[18],x=a[12],y=a[13],near=a[21];
   const dist=i=>Math.round(Math.hypot(coords[i][0]-x,coords[i][1]-y)/100);
+  if(open){
+     const go=$('go'),locked=!!life[TOWN+15];
+     if(go.disabled!==locked){
+       go.disabled=locked;
+       go.innerHTML=locked?(life[3]?'Lose police first':'Finish the trip'):'<b>Enter</b> Travel';
+     }
+  }
   map.hidden=!open;$('hud').hidden=open;
-  $('area').textContent=dist(near)<62?areas[near]:y<-38600?'Coast Road':Math.abs(y-22700)<1300?'Railway Line':'Neeram';
+  $('area').textContent=x>50000?(y<-39600?'Cape Road':x>60400?'Coir Mills':'North Neeram'):dist(near)<62?areas[near]:y<-38600?'Coast Road':Math.abs(y-22700)<1300?'Railway Line':'Neeram';
   $('pin').hidden=pin<0;
   if(pin>=0){
     const ang=Math.atan2(coords[pin][1]-y,coords[pin][0]-x)-a[9];
@@ -80,10 +92,10 @@ export function townMap(wasm,tap){
   const frame=key+(open?'':Math.floor(a[14]*10)+'-'+life[3]);
   if(a[79]||frame===last)return;last=frame;
   if(open)pins.forEach((el,i)=>{el.className=(i===sel?'active ':'')+(i===a[38]&&!a[39]?'current':'');el.lastChild.textContent=(i===pin?'◆ ':'')+dist(i)+' m';});
-  const canvas=open?board:mini,w=canvas.width,c=canvas.getContext('2d'),scale=w/(open?100000:17500);
-  const pos=([u,v])=>[w/2+(v-(open?0:y))*scale,w/2-(u-(open?0:x))*scale];
-  const [bx,by]=pos([50000,-50000]);
-  c.fillStyle=aqua;c.fillRect(0,0,w,w);c.drawImage(paper,bx,by,100000*scale,100000*scale);
+  const canvas=open?board:mini,w=canvas.width,c=canvas.getContext('2d'),scale=w/(open?120000:17500);
+  const pos=([u,v])=>[w/2+(v-(open?0:y))*scale,w/2-(u-(open?10000:x))*scale];
+  const [bx,by]=pos([70000,-50000]);
+  c.fillStyle=aqua;c.fillRect(0,0,w,w);c.drawImage(paper,bx,by,100000*scale,120000*scale);
   c.textAlign='center';c.textBaseline='middle';
   if(open){
     c.strokeStyle='#33372927';c.lineWidth=1;
@@ -102,7 +114,7 @@ export function townMap(wasm,tap){
     if(open&&dist(i)<42){
       c.strokeStyle=blue;c.lineWidth=4;c.beginPath();c.moveTo(u,v);v-=65;c.lineTo(u,v);c.stroke();
     }
-    if(open)hitMarkers[i]=[50000-v/scale,u/scale-50000];
+    if(open)hitMarkers[i]=[70000-v/scale,u/scale-60000];
     if(open&&i===sel)disc(u,v,45,'#ffbe4f70',cream);
     if(active||pin===i)disc(u,v,open?35:28,gold,blue);
     disc(u,v,open?25:19,active?gold:blue,cream);
@@ -117,20 +129,39 @@ export function townMap(wasm,tap){
     const [tx,ty]=pos([a[26],a[27]]);c.save();c.translate(tx,ty);c.rotate(Math.PI/4);c.fillStyle=gold;c.strokeStyle=blue;c.lineWidth=4;
     c.fillRect(-14,-14,28,28);c.strokeRect(-14,-14,28,28);c.restore();
   }
+  if(life[3]){
+    const [sx,sy]=pos([life[TOWN+9],life[TOWN+10]]);
+    c.beginPath();c.arc(sx,sy,life[TOWN+11]*scale,0,2*Math.PI);c.fillStyle='#bd311e30';c.fill();
+    c.strokeStyle='#b73826';c.lineWidth=3;c.stroke();
+  }
   if(!open)for(let i=0;i<cars[5];i++){
     const o=8+i*12;if(i===cars[0])continue;
     const [u,v]=pos([cars[o],cars[o+1]]);
     c.save();c.translate(u,v);c.rotate(cars[o+2]);
-    c.fillStyle=cars[o+11]?'#e6a334':cars[o+9]?'#28454d':'#226d76';c.strokeStyle=cars[o+11]?'#443222':'#fff1cd';c.lineWidth=3;
+    c.fillStyle=i>=42?'#bf53e5':i>=38?'#af231c':i===34?'#66ffbf':cars[o+11]>=1&&cars[o+11]<=3?'#e6a334':cars[o+9]?'#28454d':'#226d76';c.strokeStyle=cars[o+11]?'#443222':'#fff1cd';c.lineWidth=3;
     c.beginPath();c.roundRect(-11,-18,22,36,5);c.fill();c.stroke();c.fillStyle='#fff1cd';c.fillRect(-7,-10,14,6);
     c.restore();
   }
-  if(!open)for(let i=0;i<19;i++){
+  if(!open)for(let i=0;i<COUNT+POLICE;i++){
     const off=24+8*i;
     if(!life[off+3]||life[off+4])continue;
     const [rx,ry]=pos([life[off],life[off+1]]);
-    if(i>=14)disc(rx,ry,19,'#d53926','#ffefcb');
+    if(i>=COUNT)disc(rx,ry,19,'#d53926','#ffefcb');
     else disc(rx,ry,10,'#fdf3d5','#274948');
+  }
+  stops.forEach(([,x,y],i)=>{
+    const [dx,dy]=pos([x,y]);
+    if(open&&i<5&&wallet[22]!==i+1&&i!==1)return;
+    disc(dx,dy,open?23:16,wallet[22]===i+1?'#fac432':'#107063','#fff8da');
+    c.font='bold '+(open?26:22)+'px monospace';c.fillStyle='#fffbe0';c.fillText('GDAOFBPM'[i],dx,dy+1);
+  });
+  if(open){
+    c.fillStyle=blue;c.font='bold 23px system-ui';c.fillText('CAPE ROAD',352,82);c.fillText('COIR MILLS',475,130);
+  }
+  const errand=current(wallet);
+  if(errand){
+    const [ex,ey]=pos([errand.x,errand.y]);const factor=open?1:Math.min(1,(w*.435)/Math.max(.01,Math.hypot(ex-w/2,ey-w/2)));
+    disc(w/2+(ex-w/2)*factor,w/2+(ey-w/2)*factor,open?25:17,'#c34097','#fff6dd');
   }
   let [u,v]=pos([x,y]);
   

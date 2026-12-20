@@ -1,6 +1,14 @@
 import {maps,softShadows} from './Stock.js';
 import * as T from 'three';
 const models=window.neeram.cast;
+// Immutable geometry can be shared. Each actor keeps its own bones, blend
+// weights, uniform values, materials and per-instance garment tints.
+const geometryCache=new Map(),reduced=new WeakMap();
+function distant(g,name){
+ if(['Iris','Brow','Lash'].includes(name))return null;
+ if(!reduced.has(g))reduced.set(g,reduce(g,name==='Jacket'?4.4:2.35));
+ return reduced.get(g);
+}
 export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
  const role=who<0?-1:[0,1,2,3,4,5,0,3,4,5,0,3,0,5,4,1][who];
  const bytes=models[role+1],dv=new DataView(bytes.buffer);
@@ -21,7 +29,11 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
  }
  for(let i=0;i<count;i++){
    const name=decode.decode(bytes.subarray(k,k+16)).split('\0')[0];k+=16;
-   const n=u32(),indexCount=u32(),g=new T.BufferGeometry();
+   const n=u32(),indexCount=u32(),key=role+':'+i+':'+(poseId>=12&&!officer);
+   let g=geometryCache.get(key);
+   if(g)k+=n*64+indexCount*2;
+   else{
+   g=new T.BufferGeometry();
    const v=new T.InterleavedBuffer(new Float32Array(bytes.buffer.slice(k,k+n*64)),16);k+=n*64;
    for(const [id,num,offset] of [['position',3,0],['normal',3,3],['uv',2,6],['skinIndex',4,8],['skinWeight',4,12]])
      g.setAttribute(id,new T.InterleavedBufferAttribute(v,num,offset));
@@ -64,6 +76,8 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
         g.morphAttributes.position.push(new T.BufferAttribute(curl,3));
       }
       g.morphTargetsRelative=true;
+   }
+   geometryCache.set(key,g);
    }
    const img=document.getElementById('part'+(role+1)+name);
    const tex=surface(img);
@@ -139,7 +153,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    mesh.name=name;mesh.bindMode=T.DetachedBindMode;mesh.bind(rig,new T.Matrix4());
    mesh.frustumCulled=false;mesh.castShadow=!['Iris','Lash','Brow'].includes(name);
    mesh.receiveShadow=true;group.add(mesh);
-   if(who>=0)lod.push({mesh,g,simple:['Iris','Brow','Lash'].includes(name)?null:reduce(g,name==='Jacket'?4.4:2.35)});
+   if(who>=0)lod.push({mesh,g,simple:distant(g,name)});
  }
  const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+4);
  if(who>=0)return {group,idle(time,distance=0,mouth=0){
