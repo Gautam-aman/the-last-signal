@@ -1,0 +1,12 @@
+{
+  "name":"the-last-signal",
+  "version":"14.1.0",
+  "private":true,
+  "scripts":{
+    "start":"node serve.cjs",
+    "test":"node tests/street.cjs && node tests/motoring.cjs && node tests/supercars.cjs",
+    "dev":"node serve.cjs",
+    "build":"esbuild src/Display.js --bundle --format=esm --minify --legal-comments=none --outfile=site/game.js"
+  },
+  "devDependencies":{"esbuild":"0.24.2","three":"0.171.0"}
+}

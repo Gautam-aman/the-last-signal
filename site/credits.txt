@@ -1,0 +1,226 @@
+The Last Signal · Compatibility update
+Original CPU rasterizer in C++ and WebAssembly. Uses the existing credited models,
+textures and Three.js scene. No additional external assets. Cost $0.
+
+The Last Signal · Supercars
+Varuna GT, Agni R and Tara S are fictional, unbranded vehicles. Body panels, glazing,
+wheels, lights, paint finishes and trim were modeled in code for this game. The
+engine profiles use original Web Audio synthesis. Existing driver meshes and
+environment lighting are credited below. No new third-party assets. Cost $0.
+
+The Last Signal · Coast Road
+New original work includes the saloon and estate geometry, wheels, automotive finishes,
+fictional plate graphics, dashboard updates, traffic routes, steering and punch animations.
+The car engine, impacts, horn and hand effects use procedural Web Audio. Drivers reuse
+the credited character meshes. No additional third-party art or recordings. Cost $0.
+
+The Last Signal · Streets of Neeram
+Original street dialogue, patrol logic, costume details, weapons, reticle and star graphics.
+Residents and police reuse the MakeHuman CC0 character assets listed below.
+Street sound effects use Web Audio synthesis. The browser can read lines with a locally
+installed English speech voice. No voices, recordings or third-party game assets were added.
+Additional spending $0.
+
+# The Last Signal · Coast visual edition
+WebGL 2 / Three.js r171 / shared C++ gameplay core
+Asset purchases  $0
+
+New external art comes exclusively from Poly Haven. All source maps and the panorama
+are CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+Library terms are listed separately. Poly Haven's license is at https://polyhaven.com/license.
+Source files were checked against the download hashes reported at https://api.polyhaven.com/files/{asset}.
+The browser uses locally stored maps. No artwork is fetched from third parties during play.
+
+Map conventions
+Diffuse = sRGB base color. nor_gl = tangent-space OpenGL normal.
+arm = linear ambient occlusion (red), roughness (green), metalness (blue).
+The browser reuses channels where a material only needs surface detail.
+Source JPEG maps were re-encoded for the web. small_ and mid_ versions are derivatives
+at 1024 and 2048 px of the 4096 px hero maps. The full-resolution artist UV layouts
+for skin, hair and clothing come from the existing MakeHuman characters credited below.
+The new weave detail does not increase the underlying face scan's resolution.
+
+Image-based light · PMREM · 2k · CC0 1.0
+https://polyhaven.com/a/belfast_sunset_puresky
+  assets/sunset.hdr
+  https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr
+
+Road surface · 4k · CC0 1.0
+https://polyhaven.com/a/asphalt_02
+  assets/asphalt_02_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/asphalt_02/asphalt_02_diff_4k.jpg
+  assets/asphalt_02_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/asphalt_02/asphalt_02_nor_gl_4k.jpg
+  assets/asphalt_02_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/asphalt_02/asphalt_02_arm_4k.jpg
+
+Promenade and paving · 2k · CC0 1.0
+https://polyhaven.com/a/concrete_pavement_02
+  assets/concrete_pavement_02_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg
+  assets/concrete_pavement_02_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg
+  assets/concrete_pavement_02_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_arm_2k.jpg
+
+Stained walls, lighthouse and general material detail · 2k · CC0 1.0
+https://polyhaven.com/a/plastered_wall_03
+  assets/plastered_wall_03_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_03/plastered_wall_03_diff_2k.jpg
+  assets/plastered_wall_03_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_03/plastered_wall_03_nor_gl_2k.jpg
+  assets/plastered_wall_03_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_03/plastered_wall_03_arm_2k.jpg
+
+Rust, downpipes, fasteners and railings · 2k · CC0 1.0
+https://polyhaven.com/a/rusty_metal_02
+  assets/rusty_metal_02_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_diff_2k.jpg
+  assets/rusty_metal_02_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_nor_gl_2k.jpg
+  assets/rusty_metal_02_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rusty_metal_02/rusty_metal_02_arm_2k.jpg
+
+Weathered trim and paint · 2k · CC0 1.0
+https://polyhaven.com/a/peeling_painted_wall
+  assets/peeling_painted_wall_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_diff_2k.jpg
+  assets/peeling_painted_wall_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_nor_gl_2k.jpg
+  assets/peeling_painted_wall_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/peeling_painted_wall/peeling_painted_wall_arm_2k.jpg
+
+Saddle, bag and leather detail · 4k · CC0 1.0
+https://polyhaven.com/a/brown_leather
+  assets/brown_leather_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_leather/brown_leather_albedo_4k.jpg
+  assets/brown_leather_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_leather/brown_leather_nor_gl_4k.jpg
+  assets/brown_leather_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/brown_leather/brown_leather_arm_4k.jpg
+
+Weave detail and awnings · 4k · CC0 1.0
+https://polyhaven.com/a/cotton_jersey
+  assets/cotton_jersey_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cotton_jersey/cotton_jersey_diff_4k.jpg
+  assets/cotton_jersey_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cotton_jersey/cotton_jersey_nor_gl_4k.jpg
+  assets/cotton_jersey_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/cotton_jersey/cotton_jersey_arm_4k.jpg
+
+Jeans normal detail · 4k · CC0 1.0
+https://polyhaven.com/a/denim_fabric
+  assets/denim_fabric_Diffuse.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/denim_fabric/denim_fabric_diff_4k.jpg
+  assets/denim_fabric_nor_gl.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/denim_fabric/denim_fabric_nor_gl_4k.jpg
+  assets/denim_fabric_arm.jpg
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/denim_fabric/denim_fabric_arm_4k.jpg
+
+Original browser geometry, effects and interface
+The unbranded cruiser, light tower, storefront fittings, canvas canopies, drain covers,
+cart and workbench detailing, rain splashes and procedural color LUT are original code
+for this project. See src/Metalwork.js, Street.js, Stock.js, Monsoon.js, Lens.js,
+CoastalLight.js, Meera.js, Display.js and site/game.css in the source ZIP.
+No external model, logo, sound, typeface or LUT was added. The cover is a game capture.
+
+Rendering library · MIT license, see THREE-LICENSE.txt
+https://github.com/mrdoob/three.js/tree/r171
+Three.js core plus RGBELoader, BufferGeometryUtils, RoundedBoxGeometry, EffectComposer,
+ShaderPass, SMAAPass and their bundled shader dependencies. No new runtime dependencies.
+
+Previous sources and edition history
+Some historical source paths refer to earlier offline and native projects.
+The browser files contain the named derivatives under assets/.
+# Content and licenses
+
+## Build 11 · Monsoon in Neeram
+
+Asset spend was $0. No additional external game content was acquired. Pedestrians use simplified versions of the CC0 MakeHuman models credited below. The market props, weather, camera and lighting effects are procedural. Rain, surf and motorcycle audio use synthesis. The game uses the earlier assets and libraries listed in this file.
+
+The optional 11-second video uses actual browser canvas frames and an original stereo score synthesized by `Tools/Reel/score.py`. The music was added for the video. Its title uses [Liberation Serif Regular](https://github.com/liberationfonts/liberation-fonts) under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). Only rendered lettering appears in the video. FFmpeg encoded the video. No encoder or font files are redistributed.
+
+## Build 10 · Market Lane after rain
+
+All third-party content added in this build uses [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Asset cost was $0.
+
+### Sunset
+
+[Poly Haven, Belfast Sunset Pure Sky](https://polyhaven.com/a/belfast_sunset_puresky) by Dimitrios Savva (photography), Greg Zaal (processing) and Jarod Guest (sky edits). The [tone-mapped JPEG](https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/belfast_sunset_puresky.jpg) matched published MD5 `5313193c1b09d9776dd3395d08b6beee`. The browser uses a 4096 × 2048 derivative in `Preview/Materials/sunset.jpg`, with shader coloring, haze, sun and distant ridges. [Poly Haven license](https://polyhaven.com/license).
+
+### Witnesses
+
+The six additional fitted adult models use the same CC0 base, skeleton, weights, eyes, lashes, brows and shoes credited for Meera below, plus these files from the [MakeHuman system pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). Each model uses the named garment and hair geometry, fitted clothing data, corresponding diffuse textures and the skin folder's diffuse image. Garments and skin are tinted in game.
+
+| Character | Skin in skins/ | Hair in hair/ | Outfit in clothes/ |
+|---|---|---|---|
+| Asha | young_asian_female | ponytail01 | male_casualsuit03 |
+| Ravi | middleage_asian_male | short03 | male_casualsuit03 |
+| Inspector Dev | young_asian_male | short01 | male_elegantsuit01 |
+| Joseph | old_asian_male | short02 | male_casualsuit05 |
+| Dr. Nila | middleage_asian_female | bob02 | male_casualsuit05 |
+| Arun | young_asian_male | short04 | male_casualsuit05 |
+
+The five background witnesses in the ferry scene reuse fitted meshes with different heights and, in the browser, different fabric colors.
+
+The [shape targets at the pinned MakeHuman revision](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails) are the 12 files formed by combining each of `african`, `asian` and `caucasian` with `male` and `female` and each of `young` and `old` in the file pattern `group-sex-age.target`. These are upstream file names. See the Build 09 author and rig credits below.
+
+The project contributes the C++ motorbike, storefront additions, cameras, procedural bird geometry, sound synthesis, light and reflection shaders. The surf and engine use Web Audio oscillators and generated noise. There are no third-party recordings. The comparison contains unretouched browser screenshots from Builds 09 and 10.
+
+## Build 09 · Meera
+
+Meera’s new human mesh, skin, rig weights, clothes, hair and eyes adapt the [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) and the official base mesh. The following character assets use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original character design, accessories, fitting code and movement code were made for this game. No motion capture or paid asset was used.
+
+### Base mesh and rig
+
+The MakeHuman Team’s file headers credit Data Collection AB, Joel Palmius and Jonas Hauquier. The shape targets also credit Manuel Bastioni. The links point to the revision used in this build. Each item is CC0.
+
+- [base.obj](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj)
+- [default.mhskel](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default.mhskel)
+- [default_weights.mhw](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw)
+- [african-female-young.target](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/african-female-young.target)
+- [asian-female-young.target](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/asian-female-young.target)
+- [caucasian-female-young.target](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/caucasian-female-young.target)
+
+### MakeHuman system pack
+
+[Original CC0 pack](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip) · [Pack index and licenses](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)
+
+| Use | MakeHuman asset path within the pack | License |
+|---|---|---|
+| Face, neck, hands | `skins/young_asian_female/young_lightskinned_female_diffuse3.png` | CC0 |
+| Eyes | `eyes/high-poly` and `eyes/materials/brown_eye.png` | CC0 |
+| Eyebrows and eyelashes | `eyebrows/eyebrow003`, `eyelashes/eyelashes01` | CC0 |
+| Hair | `hair/braid01` | CC0 |
+| Jacket, shirt, trousers | `clothes/male_casualsuit05`, fitted to Meera and recolored in game | CC0 |
+| Shoes | `clothes/shoes01` | CC0 |
+
+Each folder contributed its OBJ, clothing fit data and applicable diffuse image. The game stores the fitted clothed geometry, bind weights and UVs in `Content/Meera/Meera.bin`. Texture files were re-encoded and some were downsampled. The assembly scripts use Python, NumPy, SciPy and ImageMagick as development tools. Epic’s Procedural Mesh Component and editor scripting plugins are covered by the Unreal Engine terms below.
+
+## Build 08 textures and interface
+
+All five photographs below come from [Poly Haven](https://polyhaven.com/license) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Poly Haven permits commercial use and modification. Each included 1024 × 1024 JPEG matched the checksum published for its diffuse asset. These files are embedded in the offline game. No network requests are required at play time.
+
+| Surface and source | Creator credit | Included file | License |
+|---|---|---|---|
+| [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel | [`Content/FieldKit/brown_leather.jpg`](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg) | CC0 1.0 |
+| [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) | Dimitrios Savva (photography), Rico Cilliers (processing) | [`Content/FieldKit/wood_table_worn.jpg`](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_table_worn/wood_table_worn_diff_1k.jpg) | CC0 1.0 |
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | Rob Tuytel | [`Preview/Materials/asphalt_02.jpg`](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg) | CC0 1.0 |
+| [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) | Charlotte Baglioni | [`Preview/Materials/concrete_pavement_02.jpg`](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavement_02/concrete_pavement_02_diff_1k.jpg) | CC0 1.0 |
+| [Plastered Wall 03](https://polyhaven.com/a/plastered_wall_03) | Rob Tuytel | [`Preview/Materials/plastered_wall_03.jpg`](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_03/plastered_wall_03_diff_1k.jpg) | CC0 1.0 |
+
+The browser uses the road, pavement and wall textures in its 3D renderer. Both versions reference the wood and leather scans for equipment surfaces. The lettered dials, compass, map, notebook, fasteners, controls and icons were drawn in code for this project. No additional icon or typeface package was used.
+
+## Other content and tools
+
+- **Build 07** adds project-original character, bike and street geometry, the procedural sky, sea, wet surfaces and lamp effects in `Preview/CoastalLight.js`, and picture controls. These use generated noise, mathematical shapes and shaders. No external image, model, audio sample or paid asset was added.
+- **Windows High** uses Epic’s bundled editor scripting plugins. The user’s Unreal installation supplies the source meshes for the generated Nanite copies. Epic’s [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal) covers those engine assets too. The copies are generated locally and are absent from this source archive.
+
+- **The original fallback character, the motorbike, town, map, scenery, palette, poses, camera, movement rules and UI** were written for this project. Geometry is generated from code in `Source/LastSignal/SignalShapes.h`, `Source/LastSignal/Neeram.inl`, `Source/LastSignal/Coast.inl`, `Preview/Map.js` and `Preview/Display.js`. The Build 09 model now replaces the fallback figure during normal play. The page uses system fonts. The new props and bystanders are in `Source/LastSignal/SignalProps.inl`. Original dialogue, notebook entries and mission gameplay in `Conversations.inl` and `Frequency.inl` draw on the original story supplied for this project. `Preview/Mission.js` renders the browser overlay.
+- **Build 06** adds original scene geometry in `RelayRoom.inl`, objectives in `Chapters.inl`, dialogue and conditional scenes in `Scenes.inl`, and browser interface code. These adapt the project’s approved story. The After-the-reel.tls checkpoint is from this build’s test run. Both .tls test fixtures in Tests are original game states generated by the preceding build. No third-party model, recording or paid pack has been added.
+- **Save menu, cassette motif, storage code and record format** are original project work in `SignalSave.h`, `SignalPlayer.cpp`, `Preview/Storage.js` and `Preview/page.html`. The browser uses built-in storage and file APIs. This stage adds no external assets, libraries or services.
+- **Radio effects and notes** are original procedural sounds synthesized by `Source/LastSignal/SignalAudio.h`. Eight cues use generated tones and noise at 24 kHz. No external recordings, speech models or music samples are used. The browser uses Web Audio. UE uses the engine’s procedural sound API.
+- **Unreal Engine 5.5** from [Epic Games](https://www.unrealengine.com/download) supplies the UE runtime, input, HUD default font, sky, lights, `/Engine/Maps/Entry`, `/Engine/BasicShapes/Cube`, `Sphere`, `Cylinder` and `BasicShapeMaterial` from the user's engine installation. These are subject to the [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal). The archive contains references and project code only. Engine files are not redistributed. Review Epic's distribution and royalty terms before release.
+- **Three.js 0.171.0** from [npm](https://www.npmjs.com/package/three/v/0.171.0) provides the WebGL renderer for the browser edition. MIT license, copyright 2010–2024 three.js authors. The full notice is in `THREE-LICENSE.txt` beside index.html.
+- Development tools used outside the game include [Zig 0.13.0](https://ziglang.org/) as the WebAssembly C++ compiler (MIT), [esbuild 0.24.2](https://esbuild.github.io/) as the bundle tool (MIT), GCC, Python, Playwright and Chromium for tests. No tool installations are included.
+- Cost of purchased assets and services for this stage is zero. Nothing here authorizes future spending.

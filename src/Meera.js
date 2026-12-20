@@ -1,0 +1,212 @@
+import {maps,softShadows} from './Stock.js';
+import * as T from 'three';
+const models=window.neeram.cast;
+export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
+ const role=who<0?-1:[0,1,2,3,4,5,0,3,4,5,0,3,0,5,4,1][who];
+ const bytes=models[role+1],dv=new DataView(bytes.buffer);
+ let k=0;
+ function u32(){const v=dv.getUint32(k,true);k+=4;return v}
+ if(u32()!==309)throw Error('Wrong player mesh');
+ const count=u32(),group=new T.Group();
+ scene.add(group);group.scale.set(1,-1,1);
+ const joints=Array.from({length:17},()=>new T.Bone());
+ const rig=new T.Skeleton(joints,joints.map(()=>new T.Matrix4()));
+ const lod=[],lids=[];
+ const decode=new TextDecoder();
+ const tint={Skin:0x957464,Braid:0xb19688,Iris:0xfff7f4,Brow:0x8f614c,Lash:0x2d1912,Boots:0x956957,Gold:0xffc161,Vermilion:0x9f0c13,Hide:0x8f4628,Copper:0xe2a752,Strap:0x41261c,Radio:0x233337,Thread:0xfac780};
+ if(who>=0){
+   tint.Skin=[0x9a7465,0x7e5648,0x916859,0x987767,0xb38671,0xaa8271][role];
+   tint.Braid=who===3?0xffffff:0x5b4440;
+   group.scale.multiplyScalar([.986,1.03,1.071,1.016,.977,1.04,.94,1.06,1.,1.08,1.013,1.,.97,1.05,.98,1.04][who]);
+ }
+ for(let i=0;i<count;i++){
+   const name=decode.decode(bytes.subarray(k,k+16)).split('\0')[0];k+=16;
+   const n=u32(),indexCount=u32(),g=new T.BufferGeometry();
+   const v=new T.InterleavedBuffer(new Float32Array(bytes.buffer.slice(k,k+n*64)),16);k+=n*64;
+   for(const [id,num,offset] of [['position',3,0],['normal',3,3],['uv',2,6],['skinIndex',4,8],['skinWeight',4,12]])
+     g.setAttribute(id,new T.InterleavedBufferAttribute(v,num,offset));
+   g.setIndex(new T.BufferAttribute(new Uint16Array(bytes.buffer,k,indexCount).slice(),1));k+=indexCount*2;
+   // Blend the upper eyelids and lashes in bind space before skinning.
+   if(name==='Skin'||name==='Lash'){
+      const delta=new Float32Array(n*3);
+      for(let j=0;j<n;j++){
+         const [x,y,z]=v.array.subarray(j*16,j*16+3);
+         const side=Math.abs(y)-2.97;
+         if(x<9.9||Math.abs(side)>1.52||z<155.01||z>156.6)continue;
+         const lid=Math.max(0,1-side*side*.47)*Math.min(1,(156.6-z)/1.04);
+         delta[3*j]=.34*lid;delta[3*j+2]=-.92*lid;
+      }
+      g.morphAttributes.position=[new T.BufferAttribute(delta,3)];
+      if(poseId>=12&&name==='Skin'&&!officer){
+         const jaw=new Float32Array(n*3);
+         for(let j=0;j<n;j++){
+            const x=v.array[j*16],y=v.array[j*16+1],z=v.array[j*16+2];
+            const weight=T.MathUtils.smoothstep(x,6,12)*(1-T.MathUtils.smoothstep(Math.abs(y),2,7))*T.MathUtils.smoothstep(z,140,146)*(1-T.MathUtils.smoothstep(z,147.1,148.8));
+            jaw[3*j]=-.23*weight;jaw[3*j+2]=-.67*weight;
+         }
+         g.morphAttributes.position.push(new T.BufferAttribute(jaw,3));
+      }
+      if(who<0&&name==='Skin'){
+        // Curl fingertips back toward the palm about the knuckles in bind space.
+        const curl=new Float32Array(n*3);
+        for(let j=0;j<n;j++){
+          const q=j*16,sign=v.array[q+1]>0?1:-1;
+          const x=v.array[q]-14.79,y=sign*v.array[q+1]-43.83,z=v.array[q+2]-101.38;
+          if(Math.abs(y)>16||Math.abs(x)>17||Math.abs(z)>16)continue;
+          const length=.663*x+.398*y-.635*z;
+          if(length<=8.5)continue;
+          const a=(length-8.5)*.34;
+          const back=Math.sin(a)/.34-(length-8.5),inside=(1-Math.cos(a))/.34;
+          curl[j*3]=back*.663+inside*.29;
+          curl[j*3+1]=sign*(back*.398-inside*.916);
+          curl[j*3+2]=-back*.635-inside*.276;
+        }
+        g.morphAttributes.position.push(new T.BufferAttribute(curl,3));
+      }
+      g.morphTargetsRelative=true;
+   }
+   const img=document.getElementById('part'+(role+1)+name);
+   const tex=surface(img);
+   const cut=['Braid','Lash','Brow'].includes(name);
+   const cloth=name==='Jacket';
+   const skin=name==='Skin',hair=name==='Braid';
+   const scanned=cloth?maps('weave',.46,.55):['Hide','Strap','Boots'].includes(name)?maps('hide',.48,.43):{};
+   const mat=new T.MeshPhysicalMaterial({...scanned,map:tex,color:tint[name]||0xffffff,side:T.DoubleSide,
+      metalness:['Copper','Gold'].includes(name)?.55:0,
+      roughness:name==='Iris'?.28:name==='Braid'?.56:.83,alphaTest:cut?.18:0,transparent:name==='Lash'||name==='Brow'});
+   if(skin||hair||cloth){
+     mat.sheen=skin?.24:hair?.25:.21;mat.sheenRoughness=skin?.8:.56;
+     mat.sheenColor.setHex(skin?0xb4654b:hair?0x866a5a:0x696754);
+   }
+   if(hair){mat.anisotropy=.84;mat.anisotropyRotation=Math.PI*.5;mat.roughness=.54}
+   if(skin)mat.roughness=.62;
+   mat.customProgramCacheKey=()=>name+(who>=0&&cloth?who:'')+(officer?'uniform':'');
+   mat.onBeforeCompile=s=>{
+    softShadows(s);
+    if(cloth){
+       s.uniforms.denim={value:maps('denim').normalMap};
+       s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`
+        #include <uv_vertex>
+        vNormalMapUv*=5.;vRoughnessMapUv*=5.;vAoMapUv*=5.;vMetalnessMapUv*=5.;
+       `);
+       s.fragmentShader='uniform sampler2D denim;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`
+         vec3 knit=texture2D(normalMap,vNormalMapUv).xyz;
+         vec3 twill=texture2D(denim,vNormalMapUv*.57).xyz;
+         vec3 fiberN=mix(knit,twill,smoothstep(.0,.09,diffuseColor.b-diffuseColor.r))*2.-1.;
+         fiberN.xy*=normalScale;
+         normal=normalize(tbn*normalize(fiberN));
+       `);
+    }
+    if(name==='Jacket'&&officer)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+       #include <map_fragment>
+       float l=dot(diffuseColor.rgb,vec3(.21,.72,.07));
+       diffuseColor.rgb=vec3(.63,.48,.26)*(.11+1.42*sqrt(l));
+    `);
+    else if(name==='Jacket'&&who>=0)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+       #include <map_fragment>
+       vec3 rgb=diffuseColor.rgb;
+       float grey=dot(rgb,vec3(.32,.55,.13));
+       vec3 tone=vec3(${['1.,.33,.15','.18,.91,.95','.88,.72,.48','.9,.65,.37','.61,.95,.85','1.,.21,.08','1.,.74,.34','.18,.37,.89','.97,.32,.25','.38,.72,.39','.74,.32,.8','.95,.64,.39','.99,.19,.15','.32,.61,.68','1.,.68,.12','.66,.74,.92'][who]});
+       diffuseColor.rgb=mix(rgb,grey*tone*${[1.1,1.34,1.55,1.18,4.5,2.07,1.55,2.9,2.35,1.78,1.85,2.76,2.1,1.8,3.2,1.95][who].toFixed(2)},.89);
+    `);
+    else if(name==='Jacket')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+       #include <map_fragment>
+       vec3 old=diffuseColor.rgb;
+       float l=dot(old,vec3(.21,.72,.07));
+       float cloth=smoothstep(-.011,.002,old.g-old.b)*(1.-smoothstep(.006,.026,old.r-old.g));
+       diffuseColor.rgb=mix(old*vec3(.5,.58,.66),vec3(.86,.435,.098)*l*5.5,cloth);
+    `);
+    if(name==='Iris')s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+       outgoingLight=outgoingLight*.73+.2*diffuseColor.rgb;
+       outgoingLight*=1.-.37*smoothstep(.02,.34,normal.y);
+       outgoingLight+=vec3(.98,.89,.71)*smoothstep(.995,.9997,dot(normal,normalize(vec3(-.155,.21,1.))));
+       #include <opaque_fragment>
+    `);
+    if(name==='Jacket'||name==='Braid'||name==='Hide')s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
+        float edge=pow(1.-clamp(normal.z,0.,1.),3.);
+        float keylight=max(0.,dot(nWorld,normalize(vec3(.55,.72,.48))));
+        outgoingLight+=edge*keylight*vec3(.48,.19,.06)+diffuseColor.rgb*.088;
+        #include <opaque_fragment>
+    `);
+    if(name==='Skin')s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+       outgoingLight+=diffuseColor.rgb*(.136+.155*max(0.,normal.z));
+       #include <opaque_fragment>
+    `);
+   };
+   const mesh=new T.SkinnedMesh(g,mat);
+   if(mesh.morphTargetInfluences)lids.push(mesh);
+   mesh.name=name;mesh.bindMode=T.DetachedBindMode;mesh.bind(rig,new T.Matrix4());
+   mesh.frustumCulled=false;mesh.castShadow=!['Iris','Lash','Brow'].includes(name);
+   mesh.receiveShadow=true;group.add(mesh);
+   if(who>=0)lod.push({mesh,g,simple:['Iris','Brow','Lash'].includes(name)?null:reduce(g,name==='Jacket'?4.4:2.35)});
+ }
+ const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+4);
+ if(who>=0)return {group,idle(time,distance=0,mouth=0){
+   const far=distance>820;
+   for(const {mesh,g,simple} of lod){
+      mesh.visible=!far||!!simple;
+      mesh.geometry=far&&simple?simple:g;
+   }
+   wasm.joints(poseId,time);
+   for(let i=0;i<17;i++)joints[i].matrixWorld.fromArray(data,16*i);
+   const blink=Math.max(0,1-Math.abs(((time+who*2.73)%4.1)-2.2)/.125);
+   for(const lid of lids){
+     lid.morphTargetInfluences[0]=blink;
+     if(lid.morphTargetInfluences.length>1)lid.morphTargetInfluences[1]=mouth;
+   }
+ }};
+ let portrait=false,azimuth=0,dist=55,tilt=.045;
+ const center=new T.Vector3(),offset=new T.Vector3();
+ function toggle(a){
+   if(a[16]||a[25]||!group.visible)return;
+   portrait=!portrait;azimuth=-.28;dist=55;tilt=.045;
+ }
+ function pose(a,camera,fist=0){
+    const blink=Math.max(0,1-Math.abs((a[14]%4.7)-3.4)/.115);
+    for(const m of lids){
+       m.morphTargetInfluences[0]=blink;
+       if(m.morphTargetInfluences.length>1)m.morphTargetInfluences[1]=Math.min(1,fist*14,(.46-fist)*18);
+    }
+    wasm.joints();group.visible=!!data[272];
+    if(!group.visible||a[16]||a[25]||a[7]>2)portrait=false;
+    group.position.set(a[12],-a[13],a[11]);group.rotation.z=-a[8];
+    for(let i=0;i<17;i++)joints[i].matrixWorld.fromArray(data,16*i);
+    if(portrait){
+       group.updateMatrixWorld();
+       center.set(data[273],data[274],data[275]-4).applyMatrix4(group.matrixWorld);
+       offset.set(Math.cos(azimuth-a[8])*Math.cos(tilt),Math.sin(azimuth-a[8])*Math.cos(tilt),Math.sin(tilt));
+       camera.position.copy(center).addScaledVector(offset,dist);camera.lookAt(center);
+    }
+    document.getElementById('hud').classList.toggle('portrait',portrait);
+ }
+ return {group,pose,toggle,active:()=>portrait,orbit:(x,y)=>{azimuth-=x;tilt=T.MathUtils.clamp(tilt+y,-.45,.75)},
+         zoom:value=>{dist=T.MathUtils.clamp(dist+value*.067,35,220)}};
+}
+// Cluster skeletal vertices in bind space. Reuse full data for close passes.
+function reduce(detail,step){
+ const cells=new Map(),tag=[];
+ const v=detail.getAttribute('position');
+ for(let i=0;i<v.count;i++){
+   const key=Math.round(v.getX(i)/step)+Math.round(v.getY(i)/step)*1024+Math.round(v.getZ(i)/step)*1048576;
+   if(!cells.has(key))cells.set(key,i);
+   tag.push(cells.get(key));
+ }
+ const index=[],orig=detail.index.array;
+ for(let i=0;i<orig.length;i+=3){
+   const a=tag[orig[i]],b=tag[orig[i+1]],c=tag[orig[i+2]];
+   if(a!==b&&b!==c&&c!==a)index.push(a,b,c);
+ }
+ const low=new T.BufferGeometry();
+ low.attributes=detail.attributes;low.morphAttributes=detail.morphAttributes;
+ low.morphTargetsRelative=true;low.setIndex(index);return low;
+}
+const skins=new WeakMap();
+function surface(img){
+ if(!img)return null;
+ if(skins.has(img))return skins.get(img);
+ const t=new T.Texture(img);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ if(img.complete)t.needsUpdate=true;
+ else img.addEventListener('load',()=>t.needsUpdate=true,{once:true});
+ skins.set(img,t);return t;
+}
