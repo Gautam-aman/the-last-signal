@@ -118,7 +118,7 @@ export function streetLife(wasm,scene,hero,surface,camera,a,clear){
    const input=cmd|(right?8192:0)|chat.take()|(safe?256:0)|(weather===1?128:0)|(hold||fireKey?4:0);
    cmd=0;return [input,(px*2-1)*camera.aspect*f,(py*2-1)*f];
  }
- const sight=new T.Vector3(),from=new T.Vector3(),to=new T.Vector3();
+ const sight=new T.Vector3(),from=new T.Vector3(),to=new T.Vector3(),gazeAt=new T.Vector3();
  const streaks=Array.from({length:6},()=>{
    const line=new T.Line(new T.BufferGeometry().setFromPoints([from,to]),new T.LineBasicMaterial({color:0xffcf80,transparent:true,opacity:.6,depthWrite:false}));
    line.frustumCulled=false;line.visible=false;scene.add(line);return line;
@@ -175,7 +175,9 @@ export function streetLife(wasm,scene,hero,surface,camera,a,clear){
      g.position.set(x,y,1+fall*10);g.rotation.set(fall*.24,-fall*1.575+(s[o+6]<0?-.19*Math.sin(-s[o+6]*3.65):0),-s[o+2],'ZYX');
      if(react===2)g.rotation.y+=.33;
      const near=i===s[10]||i===s[9];
-     actor.idle(near?performance.now()/1000:a[14],g.position.distanceTo(camera.position),near?chat.mouth():0);
+     // Residents glance at Meera when she passes close, and hold her eye in conversation.
+     const look=!police&&!fall&&!react&&(near||Math.hypot(x-a[12],y+a[13])<560)?gazeAt.set(a[12],-a[13],a[11]+150):null;
+     actor.idle(near?performance.now()/1000:a[14],g.position.distanceTo(camera.position),near?chat.mouth():0,look,near);
      if(police){
        actor.sidearm(!fall,0,s[o+5]*.6,s[o+5]);
        if(!fall&&s[o+5]>.045){

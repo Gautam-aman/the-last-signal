@@ -62,7 +62,7 @@ function resize(){
  camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 resize();addEventListener('resize',resize);
-const hero=character(wasm,scene);
+const hero=character(wasm,scene),gazeAt=new T.Vector3();
 const lighting=coast(scene),material=lighting.material;
 const develop=safe?()=>renderer.render(scene,camera,lighting):lens(renderer,scene,camera,lighting);
 await develop.ready;
@@ -327,7 +327,10 @@ function render(now){
  lighting.update(a,camera,safe?0:quality,atmosphere,life[TOWN]);streetGame.people(quality);fleet.sync(a,quality);
  for(const actor of cast)if(actor){
     actor.group.visible=actor.present&&actor.group.position.distanceTo(camera.position)<[2750,4450,6400,8200][quality];
-    if(actor.group.visible)actor.idle(now*.001,actor.group.position.distanceTo(camera.position));
+    if(actor.group.visible){
+      const meera=Math.hypot(actor.group.position.x-a[12],actor.group.position.y+a[13]);
+      actor.idle(now*.001,actor.group.position.distanceTo(camera.position),0,meera<620?gazeAt.set(a[12],-a[13],a[11]+150):null);
+    }
  }
  const kind=a[100],close=a[101];
  if(kind!==oldKind||close!==oldNear){
