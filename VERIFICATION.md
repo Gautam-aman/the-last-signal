@@ -1,3 +1,21 @@
+# The Last Signal · Build 16.1 verification
+
+Build 16.1 changes only the browser renderer (`src/Flesh.js`, `src/Meera.js`, small hooks in `src/Display.js`, `src/Patrol.js` and `src/CoastalLight.js`, and the rebuilt `site/game.js`). The C++ core, `game.wasm`, save format and gameplay are unchanged.
+
+## Checks for the character update
+
+- Rebuilt `site/game.js` with the pinned esbuild 0.24.2 and three 0.171.0. Before any change, a rebuild of the Build 16 sources was byte-identical to the shipped bundle.
+- `npm test` printed 33 passing checks.
+- In Chromium (WebGL 2, High preset, dynamic resolution off) at http://localhost:3000/: no console errors through start-up, Meera's close-up (`V`) from the front, three-quarter and profile, a conversation with Manoj (sunlit and backlit), monsoon weather and the normal gameplay camera.
+- Verified the gaze direction numerically: the eye yaw matched the camera's bearing in the head frame, and each eye converges on a close target.
+- Compatibility mode (`?compat=1`) still starts and draws characters with the CPU renderer. The extra hair layers are not created there.
+
+## Limits of this pass
+
+Frame rate was not measured: the test browser ran in a hidden pane, which throttles timing. The new effects only add work on character pixels plus one extra draw for each nearby head of hair, but performance on a real M2 or mid-range laptop is unverified. Only Chromium was tested. The eye, ear and lip regions are placed from measurements of the seven body models, so a new body model may need its offsets checked.
+
+---
+
 # The Last Signal · Build 16 verification
 
 The six stages ran in order on Linux with Zig 0.13.0, Node, esbuild, C++17 and headless Chromium. Each included `sh build-core.sh`, `npm run build`, `npm test` and a browser check at http://localhost:3215/. The launcher defaults to port 3000. The final suite printed 33 passing checks across C++, Node and WebAssembly. Each successful browser run below reported zero console errors, uncaught page errors or HTTP errors. Tests used temporary profiles.

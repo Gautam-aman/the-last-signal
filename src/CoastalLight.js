@@ -292,7 +292,7 @@ export function coast(scene){
  scene.add(sun,sun.target);
  const moonFog=new T.Color(0x263d60);
  scene.fog=new T.FogExp2(0xf9bd98,.000047);
- function update(a,camera,quality,mode=0,minutes=1000){
+ function update(a,camera,quality,mode=0,minutes=1000,close=false){
     const inside=a[79]&&a[92]<0;
     const storyNight=a[92]<0&&a[24]>=8&&(a[24]<15||a[78]===2);
     const daylight=Math.cos((minutes-720)*Math.PI/720);
@@ -312,7 +312,8 @@ export function coast(scene){
     sky.position.copy(camera.position);
     const x=Math.round(a[3]/12)*12,y=-Math.round(a[4]/12)*12;
     const focus=a[25]===5||a[25]===8;
-    const radius=focus?660:quality===0?1170:1720;
+    // A tighter shadow frustum in Meera's close-up keeps facial shadows crisp.
+    const radius=close?820:focus?660:quality===0?1170:1720;
     const c=sun.shadow.camera;
     if(c.right!==radius){
        Object.assign(c,{left:-radius,right:radius,bottom:-radius,top:radius});c.updateProjectionMatrix();

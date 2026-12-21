@@ -6,7 +6,7 @@
 
 An open-world mystery sandbox on the Indian coast, playable right in your browser.
 
-![Version](https://img.shields.io/badge/build-16%20Sandbox-c9a227)
+![Version](https://img.shields.io/badge/build-16.1%20Sandbox-c9a227)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-C%2B%2B17-654FF0?logo=webassembly&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r171-000000?logo=threedotjs&logoColor=white)
@@ -19,6 +19,20 @@ An open-world mystery sandbox on the Indian coast, playable right in your browse
 ## About the game
 
 You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals and stay one step ahead of the police.
+
+## What's new in Build 16.1 · Real people
+
+![Before and after: Meera and Manoj in close-up](docs/characters-before-after.jpg)
+
+Every person in Neeram now looks and behaves more like a real person. It's all generated at start-up from the existing character meshes, so there's nothing extra to download.
+
+- 🧑🏽 **Skin** with fine pores, light that scatters through it (ears and nostrils glow when backlit), warm shadow edges, an oily T-zone, glossier lips and flushed cheeks
+- 👁️ **Eyes** with natural brown irises, a wet cornea that catches the sky, lid shadows, and real eye contact: residents look at Meera, and Meera looks into the lens in close-up (`V`)
+- 💇🏽 **Hair** with smooth highlights that follow the strands, soft edges and fine stray hairs that glow in the sunset
+- 🧔🏽 **Facial hair** that varies per man: stubble, moustaches, beards and greying
+- 👕 **Clothes** with soft fabric folds and a gentler, more cloth-like falloff of light
+- 🌧️ **Monsoon wetness**: skin, hair and clothes soak in the rain and dry afterwards
+- 🫁 **Life**: irregular blinks, eye darts, glances, head turns, breathing, and brow lifts and nods while people speak
 
 ## What's new in Build 16 · Sandbox
 
@@ -93,6 +107,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 │   ├── game.js        # Bundled renderer (built from src/)
 │   └── assets/        # game.wasm, software.wasm, characters, textures, HDR sky
 ├── src/               # Three.js renderer, HUD, phone, crowds, jobs, vehicles (JavaScript)
+│   └── Flesh.js       # Skin, eyes, hair, cloth and facial motion for every character
 ├── core/              # Game logic, story, traffic, weapons, police, jobs (C++17 → WebAssembly)
 ├── tests/             # Node, Python and C++ test suites
 ├── tools/             # Route-generation tool

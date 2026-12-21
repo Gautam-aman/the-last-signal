@@ -256,7 +256,7 @@ export function eyeShading(s,frame,gaze,iris){
    float ir=min(length(vMapUv-vec2(.289,.293)),length(vMapUv-vec2(.705,.703)))/.113;
    float irisMask=1.-smoothstep(.93,1.03,ir);
    float fibres=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-   vec3 iris=mix(irisInner,irisOuter,smoothstep(.28,.96,ir))*(.4+2.4*fibres)*vec3(1.08,.97,.9);
+   vec3 iris=mix(irisInner,irisOuter,smoothstep(.28,.96,ir))*(.4+2.4*fibres)*vec3(1.16,.92,.78);
    float limbal=smoothstep(.72,.99,ir)*(1.-smoothstep(.99,1.16,ir));
    iris*=1.-.55*limbal;
    vec3 sclera=diffuseColor.rgb*vec3(.93,.9,.87);
@@ -270,7 +270,7 @@ export function eyeShading(s,frame,gaze,iris){
    float lid=smoothstep(.12,.8,eyeLocal.z)*.46+smoothstep(.5,.95,abs(eyeLocal.y))*.2+(1.-smoothstep(-.85,-.35,eyeLocal.z))*.14;
   `).replace('#include <lights_physical_fragment>',`
    #include <lights_physical_fragment>
-   material.clearcoat*=.3*max(0.,1.-lid*1.6);
+   material.clearcoat*=.2*max(0.,1.-lid*1.6);
   `).replace('#include <opaque_fragment>',`
    outgoingLight*=1.-lid;
    float glint=smoothstep(.9962,.9993,dot(normal,normalize(vec3(-.13,.27,1.))));
@@ -308,9 +308,9 @@ export function vitality(seed){
  const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
  let last=-1,blinkStart=-9,nextBlink=.6+rnd()*2.4,nextSaccade=0,ox=0,oy=0;
  let eyeYaw=0,eyePitch=0,headYaw=0,headPitch=0,phase=rnd()*6.283,rate=.24+rnd()*.05;
- let attending=false,until=0,nextGlance=1+rnd()*3;
- const state={blink:0,eyeYaw:0,eyePitch:0,headYaw:0,headPitch:0,breath:0};
- return function(now,want,talking=false,headRoom=0){
+ let attending=false,until=0,nextGlance=1+rnd()*3,voice=0;
+ const state={blink:0,eyeYaw:0,eyePitch:0,headYaw:0,headPitch:0,breath:0,brow:0};
+ return function(now,want,talking=false,headRoom=0,mouth=0){
    const dt=last<0?0:Math.min(.1,Math.max(0,now-last));last=now;
    if(now>=nextBlink){blinkStart=now;nextBlink=now+(rnd()<.14?.3:1.9+rnd()*4.3)}
    const b=now-blinkStart;
@@ -331,10 +331,13 @@ export function vitality(seed){
    }
    const ty=T.MathUtils.clamp(wy-headYaw+ox,-.42,.42),tp=T.MathUtils.clamp(wp-headPitch+oy,-.24,.22);
    eyeYaw+=(ty-eyeYaw)*Math.min(1,dt*26);eyePitch+=(tp-eyePitch)*Math.min(1,dt*26);
+   // Stressed syllables lift the brows and nod the head a little.
+   voice+=(mouth*1.35-voice)*Math.min(1,dt*(mouth*1.35>voice?9:2.4));
    phase+=dt*6.2832*rate;
    const breath=.5+.5*Math.sin(phase);
    state.blink=.09+.91*blink;state.eyeYaw=eyeYaw;state.eyePitch=eyePitch-blink*.05;
-   state.headYaw=headYaw;state.headPitch=headPitch;state.breath=breath*breath*(3-2*breath);
+   state.headYaw=headYaw;state.headPitch=headPitch-(talking?Math.min(.06,voice*.05):0);state.breath=breath*breath*(3-2*breath);
+   state.brow=talking?Math.min(.85,voice):0;
    return state;
  };
 }
@@ -379,13 +382,14 @@ export function flyaways(g,frame,count,seed,tint){
    const E=frame.mid,C=new T.Vector3(E.x-6,0,E.z+1),roots=[];
    for(let i=0;i<p.count;i++){
      let w=0;for(let c=0;c<4;c++)if(si.getComponent(i,c)===2)w+=sw.getComponent(i,c);
-     if(w<.95||p.getZ(i)<E.z-4)continue;
+     // Crown, sides and back only: nothing grows from the front hairline.
+     if(w<.95||p.getZ(i)<E.z-4||p.getX(i)>E.x-5.5)continue;
      if((p.getX(i)-C.x)*nr.getX(i)+(p.getY(i)-C.y)*nr.getY(i)+(p.getZ(i)-C.z)*nr.getZ(i)<=0)continue;
      roots.push(i);
    }
    let s=(Math.imul(seed+11,2654435761)>>>0)||3;
    const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
-   const steps=6,pos=[],dir=[],strand=[],index=[];
+   const steps=6,pos=[],dir=[],strand=[],index=[];let guard=count*4;
    const P=new T.Vector3(),N=new T.Vector3(),F=new T.Vector3(),B=new T.Vector3(),Q=new T.Vector3(),R=new T.Vector3();
    for(let k=0;k<count&&roots.length;k++){
      const i=roots[Math.floor(rnd()*roots.length)];
@@ -397,6 +401,8 @@ export function flyaways(g,frame,count,seed,tint){
        const u=j/steps;
        pts.push(Q.copy(P).addScaledVector(N,.05+lift*u*u).addScaledVector(F,len*u).addScaledVector(B,drift*u*u+curl*Math.sin(u*3.1)*.35).add(R.set(0,0,-.25*u*u*len*.3)).clone());
      }
+     // Drop any strand that would hang in front of the face.
+     if(pts.some(q=>q.x>E.x-3.5&&q.z<E.z+9)){k--;if(--guard<0)break;continue}
      for(let j=0;j<=steps;j++){
        const a=pts[Math.max(0,j-1)],b=pts[Math.min(steps,j+1)];
        Q.subVectors(b,a).normalize();
@@ -427,11 +433,25 @@ export function flyaways(g,frame,count,seed,tint){
    void main(){
      vec3 v=normalize(vWorld-cameraPosition);
      float through=pow(max(0.,dot(v,sunlight.xyz)),5.);
-     vec3 c=vec3(.03,.022,.017)*(1.+2.4*sunlight.w)+tint*.6+vec3(1.,.6,.32)*through*2.4*sunlight.w;
+     vec3 c=vec3(.019,.014,.011)*(1.+2.2*sunlight.w)+tint*.4+vec3(1.,.6,.32)*through*1.5*sunlight.w;
      float a=.34*(1.-vStrand.y*vStrand.y)*(1.-smoothstep(.62,1.,vStrand.x))*smoothstep(0.,.1,vStrand.x)*fade*(1.-.75*wet);
      gl_FragColor=vec4(c,a);
    }`});
  const mesh=new T.Mesh(geo,mat);
  mesh.name='Flyaways';mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;
  return mesh;
+}
+
+// Brow lift: the brow ridge and lower forehead rise, and the brow cards follow.
+export function browLift(g,frame,name){
+ const p=g.attributes.position,n=p.count,out=new Float32Array(n*3),E=frame.mid;
+ for(let i=0;i<n;i++){
+   const dx=p.getX(i)-E.x,ay=Math.abs(p.getY(i)),dz=p.getZ(i)-E.z;
+   const w=name==='Brow'?1:ramp(dz,.3,1.6)*(1-ramp(dz,3.6,6.8))*ramp(dx,-4.2,-1.6)*(1-ramp(ay,4.6,6));
+   out[i*3+2]=.3*w;out[i*3]=-.04*w;
+ }
+ g.morphAttributes.position??=[];
+ g.morphAttributes.position.push(new T.BufferAttribute(out,3));
+ g.morphTargetsRelative=true;
+ return g.morphAttributes.position.length-1;
 }

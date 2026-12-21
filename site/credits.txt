@@ -1,3 +1,11 @@
+The Last Signal · Neeram sandbox · Build 16.1
+
+Original additions · $0 spent · no new third-party assets
+- src/Flesh.js · generated skin pores and furrows, skin light scattering,
+  iris colouring, facial hair, hair strand flow and stray hairs, fabric
+  folds, rain wetness, blinks, gaze and breathing, all built at start-up
+  from the existing credited CC0 MakeHuman character parts
+
 The Last Signal · Neeram sandbox · Build 16
 
 Original additions · $0 spent · no new third-party assets

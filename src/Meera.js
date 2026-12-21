@@ -1,5 +1,5 @@
 import {maps,softShadows} from './Stock.js';
-import {landmarks,poreMap,fleshRegions,hairFlow,breathing,skinShading,eyeShading,hairShading,clothShading,flyaways,vitality} from './Flesh.js';
+import {landmarks,poreMap,fleshRegions,hairFlow,breathing,browLift,skinShading,eyeShading,hairShading,clothShading,flyaways,vitality} from './Flesh.js';
 import * as T from 'three';
 const models=window.neeram.cast;
 // Immutable geometry can be shared. Each actor keeps its own bones, blend
@@ -53,7 +53,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
      g.setAttribute(id,new T.InterleavedBufferAttribute(v,num,offset));
    g.setIndex(new T.BufferAttribute(new Uint16Array(bytes.buffer,k,indexCount).slice(),1));k+=indexCount*2;
    // Blend the upper eyelids and lashes in bind space before skinning.
-   const morph={lid:-1,jaw:-1,curl:-1,breath:-1};
+   const morph={lid:-1,jaw:-1,curl:-1,breath:-1,brow:-1};
    if(name==='Skin'||name==='Lash'){
       const delta=new Float32Array(n*3);
       for(let j=0;j<n;j++){
@@ -93,6 +93,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
       g.morphTargetsRelative=true;
    }
    if(['Skin','Jacket','Strap'].includes(name))morph.breath=breathing(g,frame);
+   if(who>=0&&(name==='Skin'||name==='Brow'))morph.brow=browLift(g,frame,name);
    if(name==='Skin')fleshRegions(g,frame);
    if(name==='Braid')hairFlow(g,frame);
    g.userData.morph=morph;
@@ -113,7 +114,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    }
    if(hair){mat.anisotropy=.9;mat.anisotropyRotation=Math.PI*.5;mat.roughness=.44}
    if(skin){mat.roughness=.5;mat.ior=1.4;mat.sheen=.12;mat.normalMap=poreMap();mat.normalScale=new T.Vector2(.32,.32)}
-   if(name==='Iris'){mat.clearcoat=1;mat.clearcoatRoughness=.035;mat.roughness=.32}
+   if(name==='Iris'){mat.clearcoat=1;mat.clearcoatRoughness=.035;mat.roughness=.32;mat.specularIntensity=.55}
    mat.customProgramCacheKey=()=>name+(who>=0&&cloth?who:'')+(officer?'uniform':'');
    mat.onBeforeCompile=s=>{
     softShadows(s);
@@ -165,7 +166,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    const mesh=new T.SkinnedMesh(g,mat);
    mesh.userData.morph=g.userData.morph;
    if(g.userData.morph.lid>=0)lids.push(mesh);
-   if(g.userData.morph.breath>=0)breathers.push(mesh);
+   if(g.userData.morph.breath>=0||g.userData.morph.brow>=0)breathers.push(mesh);
    mesh.name=name;mesh.bindMode=T.DetachedBindMode;mesh.bind(rig,new T.Matrix4());
    mesh.frustumCulled=false;mesh.castShadow=!['Iris','Lash','Brow'].includes(name);
    mesh.receiveShadow=true;group.add(mesh);
@@ -179,7 +180,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
      const soft=new T.SkinnedMesh(g,veil);
      soft.name='BraidVeil';soft.bindMode=T.DetachedBindMode;soft.bind(rig,new T.Matrix4());
      soft.frustumCulled=false;soft.receiveShadow=true;group.add(soft);veils.push(soft);
-     strays=flyaways(g,frame,who<0?300:140,poseId,who<0?0x2a1d14:0x1f1812);group.add(strays);
+     strays=flyaways(g,frame,who<0?260:80,poseId,who<0?0x2a1d14:0x1f1812);group.add(strays);
    }
  }
  const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+4);
@@ -213,7 +214,11 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
      if(k.jaw>=0)inf[k.jaw]=mouth;
      if(k.curl>=0&&curl>=0)inf[k.curl]=curl;
    }
-   for(const mesh of breathers)mesh.morphTargetInfluences[mesh.userData.morph.breath]=near?state.breath:0;
+   for(const mesh of breathers){
+     const k=mesh.userData.morph,inf=mesh.morphTargetInfluences;
+     if(k.breath>=0)inf[k.breath]=near?state.breath:0;
+     if(k.brow>=0)inf[k.brow]=near?state.brow:0;
+   }
    // Each eye converges on a close target.
    const verge=near?Math.atan(frame.eyes[0].center.y/Math.max(35,focus)):0;
    if(near)gaze.value.set(state.eyeYaw-verge,state.eyePitch,state.eyeYaw+verge,state.eyePitch);else gaze.value.set(0,0,0,0);
@@ -227,7 +232,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    for(const veil of veils)veil.visible=distance<1500;
    wasm.joints(poseId,time);
    for(let i=0;i<17;i++)joints[i].matrixWorld.fromArray(data,16*i);
-   const state=life(performance.now()*.001,near&&look?aim(look):null,talking,near?1:0);
+   const state=life(performance.now()*.001,near&&look?aim(look):null,talking,near?1:0,mouth);
    if(near)turnHead(state.headYaw,state.headPitch);
    animateFace(state,near,mouth);
    if(strays){strays.visible=distance<330;strays.matrix.copy(joints[2].matrixWorld);strays.material.uniforms.fade.value=1-T.MathUtils.smoothstep(distance,190,330)}

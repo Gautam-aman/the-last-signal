@@ -325,7 +325,7 @@ function render(now){
  const fov=a[100]?51+Math.min(13,a[7]*.0024):a[97]>=0?55+Math.min(7,a[7]*.0032):life[10]>=0?39:life[0]?(life[TOWN+14]?39:46):hero.active()?47:a[25]?57:50.6+Math.min(1,a[7]/1260)*7;
  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
  if(a[10]&&!a[25]&&!hero.active())camera.rotateZ(a[95]*-.036);
- lighting.update(a,camera,safe?0:quality,atmosphere,life[TOWN]);streetGame.people(quality);fleet.sync(a,quality);
+ lighting.update(a,camera,safe?0:quality,atmosphere,life[TOWN],hero.active());streetGame.people(quality);fleet.sync(a,quality);
  // Rain soaks people in about ten seconds; they dry over half a minute.
  sunlight.value.set(lighting.sun.position.x-lighting.sun.target.position.x,lighting.sun.position.y-lighting.sun.target.position.y,lighting.sun.position.z-lighting.sun.target.position.z,0);
  sunlight.value.normalize();sunlight.value.w=Math.min(1.2,lighting.sun.intensity/5.4);
