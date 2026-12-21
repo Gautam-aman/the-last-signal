@@ -9,6 +9,7 @@ import {cruiser} from "./Metalwork.js";
 import {studioLight,resolution} from './Stock.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {character} from './Meera.js';
+import {wetness,sunlight} from './Flesh.js';
 import {fieldTools} from './Field.js';
 import {photo} from './Photo.js';
 import {lens} from './Lens.js';
@@ -325,6 +326,10 @@ function render(now){
  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
  if(a[10]&&!a[25]&&!hero.active())camera.rotateZ(a[95]*-.036);
  lighting.update(a,camera,safe?0:quality,atmosphere,life[TOWN]);streetGame.people(quality);fleet.sync(a,quality);
+ // Rain soaks people in about ten seconds; they dry over half a minute.
+ sunlight.value.set(lighting.sun.position.x-lighting.sun.target.position.x,lighting.sun.position.y-lighting.sun.target.position.y,lighting.sun.position.z-lighting.sun.target.position.z,0);
+ sunlight.value.normalize();sunlight.value.w=Math.min(1.2,lighting.sun.intensity/5.4);
+ wetness.value=T.MathUtils.clamp(wetness.value+(lighting.uniforms.rain.value>wetness.value?.1:-.033)*Math.min(.1,Math.max(0,elapsed*.001)),0,1);
  for(const actor of cast)if(actor){
     actor.group.visible=actor.present&&actor.group.position.distanceTo(camera.position)<[2750,4450,6400,8200][quality];
     if(actor.group.visible){

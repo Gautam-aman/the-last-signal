@@ -3,6 +3,8 @@ import * as T from 'three';
 // at start-up from the existing character meshes: no extra downloads.
 // Bind space is centimetres with x forward, y to the character's left and z up.
 
+// Shared by every character: 0 dry, 1 soaked. Display.js eases it with the monsoon.
+export const wetness={value:0};
 const ramp=(v,a,b)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
 const warned=new Set();
 function swap(src,from,to){
@@ -197,9 +199,9 @@ void RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geome
 			directLight.color *= pow( vec3( skinShadow ), vec3( .6, 1., 1.22 ) );
 			skinLit *= skinOuter;
 		}`);
- s.uniforms.beard={value:beard};
+ s.uniforms.beard={value:beard};s.uniforms.wet=wetness;
  s.vertexShader='attribute vec4 flesh;attribute vec2 stubble;\nvarying vec4 vFlesh;varying vec2 vStubble;\n'+swap(s.vertexShader,'#include <begin_vertex>','#include <begin_vertex>\nvFlesh=flesh;vStubble=stubble;');
- s.fragmentShader='varying vec4 vFlesh;varying vec2 vStubble;uniform vec4 beard;\n'+s.fragmentShader
+ s.fragmentShader='varying vec4 vFlesh;varying vec2 vStubble;uniform vec4 beard;uniform float wet;\n'+s.fragmentShader
    .replace('#include <lights_physical_pars_fragment>',chunk)
    .replace('#include <lights_fragment_begin>',begin)
    .replace('#include <map_fragment>',`
@@ -208,6 +210,7 @@ void RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geome
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.09,.9,.88),vFlesh.w*.55);
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.06,.86,.88),vFlesh.z*.5);
      diffuseColor.rgb*=1.-.035*poreCavity;
+     diffuseColor.rgb*=1.-.08*wet;
      float shave=max(vStubble.x*beard.x,vStubble.y*beard.y);
      float beardHair=0.;
      if(shave>.002){
@@ -226,6 +229,7 @@ void RE_Direct_Physical( const in IncidentLight directLight, const in vec3 geome
    .replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=mix(mix(mix(.6,.47,vFlesh.y),.36,vFlesh.z)+.12*poreCavity,.78,beardHair);
+     roughnessFactor*=1.-.45*wet;
      skinPore=poreCavity;
    `);
 }
@@ -279,9 +283,9 @@ export function eyeShading(s,frame,gaze,iris){
 // they would alias. The veil pass keeps only the translucent fringe.
 export function hairShading(s,frame,veil){
  s.uniforms.hairCrown={value:new T.Vector3(frame.mid.x-6.5,0,frame.mid.z+10.5)};
- s.uniforms.hairNape={value:frame.mid.z};
+ s.uniforms.hairNape={value:frame.mid.z};s.uniforms.wet=wetness;
  s.vertexShader='varying vec3 vHairP;\n'+swap(s.vertexShader,'#include <begin_vertex>','#include <begin_vertex>\nvHairP=position;');
- s.fragmentShader='uniform vec3 hairCrown;uniform float hairNape;varying vec3 vHairP;\n'+swap(swap(s.fragmentShader,'#include <map_fragment>',`
+ s.fragmentShader='uniform vec3 hairCrown;uniform float hairNape,wet;varying vec3 vHairP;\n'+swap(swap(s.fragmentShader,'#include <map_fragment>',`
    #include <map_fragment>
    vec3 hq=vHairP-hairCrown;
    float tail=(1.-smoothstep(-10.,-5.,vHairP.z-hairNape))*(1.-smoothstep(-15.,-11.,vHairP.x-hairCrown.x-6.5));
@@ -289,10 +293,10 @@ export function hairShading(s,frame,veil){
    float fade=1.-smoothstep(.25,.9,fwidth(lane));
    float strand=fract(sin(floor(lane)*91.17+floor(lane*.31)*7.3)*4317.3);
    float clump=.5+.5*sin(lane*.21+strand*1.7);
-   diffuseColor.rgb*=mix(1.,.72+.42*strand*clump+.12*clump,fade);
+   diffuseColor.rgb*=mix(1.,.72+.42*strand*clump+.12*clump,fade)*(1.-.32*wet);
   `),'#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*strand,fade),.2,.9);
+   roughnessFactor=clamp(roughnessFactor*mix(1.,.82+.36*strand,fade)*(1.-.42*wet),.14,.9);
   `);
  if(veil)s.fragmentShader=swap(s.fragmentShader,'#include <alphatest_fragment>','if(diffuseColor.a>=.5||diffuseColor.a<.035)discard;');
 }
@@ -333,4 +337,101 @@ export function vitality(seed){
    state.headYaw=headYaw;state.headPitch=headPitch;state.breath=breath*breath*(3-2*breath);
    return state;
  };
+}
+
+// Cloth: a softer terminator for fibre scattering and broad creases pinned to
+// the garment in bind space, applied with derivative bump mapping.
+export function clothShading(s,drape=.2){
+ s.uniforms.drape={value:drape};s.uniforms.wet=wetness;
+ s.vertexShader='varying vec3 vClothP;\n'+swap(s.vertexShader,'#include <begin_vertex>','#include <begin_vertex>\nvClothP=position;');
+ const pars=swap(T.ShaderChunk.lights_physical_pars_fragment,'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+   'reflectedLight.directDiffuse += saturate( ( dot( geometryNormal, directLight.direction ) + .26 ) / 1.26 ) * directLight.color * BRDF_Lambert( material.diffuseColor );');
+ s.fragmentShader=`uniform float drape,wet;varying vec3 vClothP;
+float clothHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float clothNoise(vec3 p){
+ vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(clothHash(i),clothHash(i+vec3(1.,0.,0.)),f.x),mix(clothHash(i+vec3(0.,1.,0.)),clothHash(i+vec3(1.,1.,0.)),f.x),f.y),
+            mix(mix(clothHash(i+vec3(0.,0.,1.)),clothHash(i+vec3(1.,0.,1.)),f.x),mix(clothHash(i+vec3(0.,1.,1.)),clothHash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);
+}
+`+swap(swap(swap(s.fragmentShader.replace('#include <lights_physical_pars_fragment>',pars),'#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=1.-.3*wet;'),'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor*=1.-.28*wet;'),'#include <clearcoat_normal_fragment_begin>',`
+ {
+   vec3 q=vClothP*vec3(.085,.085,.3);
+   float crease=1.-abs(2.*clothNoise(q)-1.);
+   float h=(crease*crease*crease+.22*clothNoise(q*vec3(2.6,2.6,1.7)+7.1))*drape;
+   vec3 pos=-vViewPosition,dpdx=dFdx(pos),dpdy=dFdy(pos);
+   vec3 r1=cross(dpdy,normal),r2=cross(normal,dpdx);
+   float det=dot(dpdx,r1);
+   vec3 grad=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);
+   normal=normalize(abs(det)*normal-grad);
+ }
+ #include <clearcoat_normal_fragment_begin>`);
+}
+
+// Sun direction (xyz, world) and strength (w), refreshed by Display.js.
+export const sunlight={value:new T.Vector4(.92,.373,.076,1)};
+// Fine stray hairs over the crown, attached to the head joint. Each strand is
+// a camera-facing ribbon that glows when the sun is behind it.
+const strandCache=new WeakMap();
+export function flyaways(g,frame,count,seed,tint){
+ let geo=strandCache.get(g)?.get(count);
+ if(!geo){
+   const p=g.attributes.position,nr=g.attributes.normal,tg=g.attributes.tangent,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+   const E=frame.mid,C=new T.Vector3(E.x-6,0,E.z+1),roots=[];
+   for(let i=0;i<p.count;i++){
+     let w=0;for(let c=0;c<4;c++)if(si.getComponent(i,c)===2)w+=sw.getComponent(i,c);
+     if(w<.95||p.getZ(i)<E.z-4)continue;
+     if((p.getX(i)-C.x)*nr.getX(i)+(p.getY(i)-C.y)*nr.getY(i)+(p.getZ(i)-C.z)*nr.getZ(i)<=0)continue;
+     roots.push(i);
+   }
+   let s=(Math.imul(seed+11,2654435761)>>>0)||3;
+   const rnd=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+   const steps=6,pos=[],dir=[],strand=[],index=[];
+   const P=new T.Vector3(),N=new T.Vector3(),F=new T.Vector3(),B=new T.Vector3(),Q=new T.Vector3(),R=new T.Vector3();
+   for(let k=0;k<count&&roots.length;k++){
+     const i=roots[Math.floor(rnd()*roots.length)];
+     P.set(p.getX(i),p.getY(i),p.getZ(i));N.set(nr.getX(i),nr.getY(i),nr.getZ(i)).normalize();
+     F.set(tg.getX(i),tg.getY(i),tg.getZ(i)).normalize();B.crossVectors(N,F);
+     const len=1.6+rnd()*4.4,lift=.45+rnd()*1.9,drift=(rnd()-.5)*1.4,curl=(rnd()-.5)*1.1,base=pos.length/3;
+     const pts=[];
+     for(let j=0;j<=steps;j++){
+       const u=j/steps;
+       pts.push(Q.copy(P).addScaledVector(N,.05+lift*u*u).addScaledVector(F,len*u).addScaledVector(B,drift*u*u+curl*Math.sin(u*3.1)*.35).add(R.set(0,0,-.25*u*u*len*.3)).clone());
+     }
+     for(let j=0;j<=steps;j++){
+       const a=pts[Math.max(0,j-1)],b=pts[Math.min(steps,j+1)];
+       Q.subVectors(b,a).normalize();
+       for(const side of [-1,1]){pos.push(pts[j].x,pts[j].y,pts[j].z);dir.push(Q.x,Q.y,Q.z);strand.push(j/steps,side)}
+       if(j<steps){const v=base+j*2;index.push(v,v+1,v+2,v+1,v+3,v+2)}
+     }
+   }
+   geo=new T.BufferGeometry();
+   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   geo.setAttribute('dir',new T.Float32BufferAttribute(dir,3));
+   geo.setAttribute('strand',new T.Float32BufferAttribute(strand,2));
+   geo.setIndex(index);
+   if(!strandCache.has(g))strandCache.set(g,new Map());
+   strandCache.get(g).set(count,geo);
+ }
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+  uniforms:{tint:{value:new T.Color(tint)},sunlight,wet:wetness,fade:{value:1},width:{value:.017}},
+  vertexShader:`attribute vec3 dir;attribute vec2 strand;uniform float width;varying vec2 vStrand;varying vec3 vWorld;
+   void main(){
+     vec4 mv=modelViewMatrix*vec4(position,1.);
+     vec3 tv=normalize((modelViewMatrix*vec4(dir,0.)).xyz);
+     vec3 side=normalize(cross(tv,normalize(mv.xyz)));
+     mv.xyz+=side*width*(1.-.55*strand.x)*strand.y;
+     vStrand=strand;vWorld=(modelMatrix*vec4(position,1.)).xyz;
+     gl_Position=projectionMatrix*mv;
+   }`,
+  fragmentShader:`uniform vec3 tint;uniform vec4 sunlight;uniform float wet,fade;varying vec2 vStrand;varying vec3 vWorld;
+   void main(){
+     vec3 v=normalize(vWorld-cameraPosition);
+     float through=pow(max(0.,dot(v,sunlight.xyz)),5.);
+     vec3 c=vec3(.03,.022,.017)*(1.+2.4*sunlight.w)+tint*.6+vec3(1.,.6,.32)*through*2.4*sunlight.w;
+     float a=.34*(1.-vStrand.y*vStrand.y)*(1.-smoothstep(.62,1.,vStrand.x))*smoothstep(0.,.1,vStrand.x)*fade*(1.-.75*wet);
+     gl_FragColor=vec4(c,a);
+   }`});
+ const mesh=new T.Mesh(geo,mat);
+ mesh.name='Flyaways';mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;
+ return mesh;
 }

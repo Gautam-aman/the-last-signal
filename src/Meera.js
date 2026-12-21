@@ -1,5 +1,5 @@
 import {maps,softShadows} from './Stock.js';
-import {landmarks,poreMap,fleshRegions,hairFlow,breathing,skinShading,eyeShading,hairShading,vitality} from './Flesh.js';
+import {landmarks,poreMap,fleshRegions,hairFlow,breathing,skinShading,eyeShading,hairShading,clothShading,flyaways,vitality} from './Flesh.js';
 import * as T from 'three';
 const models=window.neeram.cast;
 // Immutable geometry can be shared. Each actor keeps its own bones, blend
@@ -24,6 +24,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
  const joints=Array.from({length:17},()=>new T.Bone());
  const rig=new T.Skeleton(joints,joints.map(()=>new T.Matrix4()));
  const lod=[],lids=[],breathers=[],veils=[];
+ let strays=null;
  const frame=landmarks(bytes,role),life=vitality(who+2),gaze={value:new T.Vector4()};
  let focus=1e9;
  const iris=irises[(who+1)%irises.length];
@@ -119,6 +120,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
     if(skin)skinShading(s,beard);
     if(name==='Iris')eyeShading(s,frame,gaze,iris);
     if(hair)hairShading(s,frame,false);
+    if(cloth)clothShading(s);
     if(cloth){
        s.uniforms.denim={value:maps('denim').normalMap};
        s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`
@@ -177,6 +179,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
      const soft=new T.SkinnedMesh(g,veil);
      soft.name='BraidVeil';soft.bindMode=T.DetachedBindMode;soft.bind(rig,new T.Matrix4());
      soft.frustumCulled=false;soft.receiveShadow=true;group.add(soft);veils.push(soft);
+     strays=flyaways(g,frame,who<0?300:140,poseId,who<0?0x2a1d14:0x1f1812);group.add(strays);
    }
  }
  const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+4);
@@ -227,6 +230,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    const state=life(performance.now()*.001,near&&look?aim(look):null,talking,near?1:0);
    if(near)turnHead(state.headYaw,state.headPitch);
    animateFace(state,near,mouth);
+   if(strays){strays.visible=distance<330;strays.matrix.copy(joints[2].matrixWorld);strays.material.uniforms.fade.value=1-T.MathUtils.smoothstep(distance,190,330)}
  }};
  let portrait=false,azimuth=0,dist=55,tilt=.045;
  const center=new T.Vector3(),offset=new T.Vector3();
@@ -248,6 +252,10 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
     // In the close-up, Meera meets the lens when it is in front of her.
     const state=life(performance.now()*.001,portrait?aim(camera.position):null,portrait,0);
     animateFace(state,true,0,Math.min(1,fist*14,(.46-fist)*18));
+    if(strays){
+      const d=camera.position.distanceTo(group.position)-60;
+      strays.visible=group.visible&&d<330;strays.matrix.copy(joints[2].matrixWorld);strays.material.uniforms.fade.value=1-T.MathUtils.smoothstep(d,190,330);
+    }
     document.getElementById('hud').classList.toggle('portrait',portrait);
  }
  return {group,pose,toggle,active:()=>portrait,orbit:(x,y)=>{azimuth-=x;tilt=T.MathUtils.clamp(tilt+y,-.45,.75)},
