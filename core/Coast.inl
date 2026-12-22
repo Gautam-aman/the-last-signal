@@ -501,6 +501,33 @@ inline void scenery(Pen d,V eye){
             d.box(Brass,{0,0,h-7},{2*w+4,2*t+4,14});
             for(int j=-3;j<=3;j++)d.box(Stone,{j*w*.3f,t, h/2},{9,8,h-18});
             break;
+        case Ramp:{
+            // Weathered planks on two rails, with a painted lip and arrows up the deck.
+            const float half=b.style%2?t:w;
+            d.basis=turn(b.style*Pi*.5f);
+            for(int j=0;j<10;j++){
+                const float a=j/10.f,c=(j+1)/10.f,x0=half*(2*a-1),x1=half*(2*c-1);
+                const float z0=h*(.75f*a+.25f*a*a),z1=h*(.75f*c+.25f*c*c),tip=atan2f(z1-z0,x1-x0);
+                const Basis up{{cosf(tip),0,sinf(tip)},{0,1,0},{-sinf(tip),0,cosf(tip)}};
+                d.box(j==9?White:j%2?0x9a7650:0x86643f,{(x0+x1)*.5f,0,(z0+z1)*.5f-3.4f},{(x1-x0)/cosf(tip)+.6f,248,7},up);
+                if(j>1&&j<9&&j%2==0)for(int k=-1;k<=1;k+=2)
+                    d.box(Marigold,{(x0+x1)*.5f-9,k*27.f,(z0+z1)*.5f+.6f},{13,64,1.2f},Basis{up.x*.82f+up.y*(k*-.57f),up.y*.82f+up.x*(k*.57f),up.z});
+            }
+            for(int k=-1;k<=1;k+=2){
+                d.box(Timber,{half-8,k*112.f,h*.5f-6},{12,12,h-10});
+                d.box(Timber,{half*.35f,k*112.f,h*.3f-4},{12,12,h*.6f-8});
+                d.rod(Iron,{half-8,k*112.f,6},{half*.35f,k*112.f,h*.52f},4);
+                d.box(Red,{half+1,k*104.f,h-12},{5,26,10});
+                // Festival banners on tall poles, square on to the run-up, to find it by from down the
+                // road. They hang above the path the camera takes over the lip.
+                const float x=half-10,y=k*128.f;
+                d.rod(Iron,{x,y,0},{x,y,710},5);d.box(Bulb,{x,y,717},{13,13,13});
+                for(int j=0;j<7;j++)
+                    d.box(j%3==2?White:0xcf2f10,{x+(j%2?3.f:-2.f),y+k*(38.f-j*1.5f),678-j*43.f},{2.4f,72-j*3.f,43.5f});
+                for(int j=0;j<4;j++)d.box(j%2?White:Red,{x,y,30+j*46.f},{7.4f,7.4f,23});
+            }
+            d.basis={};break;
+        }
         case Station:
             facade(d,b,close);d.basis={};d.box(Lime,{0,450,254},{3040,354,23});
             d.box(Brass,{-1300,480,212},{14,266,136});break;

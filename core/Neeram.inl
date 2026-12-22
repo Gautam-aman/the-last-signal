@@ -1,8 +1,33 @@
 // Included in namespace Relay. Global positions are in centimetres.
 // The coast faces west. One square of the plan is 1000 m by 1000 m.
 enum Site { Boundary, Home, Palm, Market, Cargo, Beacon, Clinic, Hospital,
-            Station, Mast, Banyan, Radio, Ferry, Kiosk, Taxi, Crate, Shrine, Fence, SeaStep, Workbench, NetRack, CableBox, TeaCart, Pump, Factory };
-struct Lot : Block { Site kind; int style; };
+            Station, Mast, Banyan, Radio, Ferry, Kiosk, Taxi, Crate, Shrine, Fence, SeaStep, Workbench, NetRack, CableBox, TeaCart, Pump, Factory, Ramp };
+struct Lot : Block {
+    Site kind; int style;
+    // A ramp climbs one of four ways, given by its style. Height of its deck under a
+    // point, or at the nearest edge: a gentle foot that steepens into a kick.
+    static V way(int k){return {k==0?1.f:k==2?-1.f:0.f,k==1?1.f:k==3?-1.f:0.f,0};}
+    float deck(V p)const{
+        const float half=style%2?dy:dx,u=limit(((p-V{x,y,0}).dot(way(style))/half+1)*.5f,0,1);
+        return height*(.75f*u+.25f*u*u);
+    }
+};
+// Old slipway ramps, dragged ashore by people with motorbikes. Each has a clear run-up
+// of 30 m and 48 m to land in, off the traffic lanes and footpaths.
+struct Kicker {float x,y;int way;float length,height;const char* name;};
+constexpr Kicker Kickers[]={
+ {200,-38500,0,380,95,"Back lane"},
+ {-15700,-41800,1,380,95,"Jetty leap"},
+ {14700,-39800,0,380,95,"Lighthouse walk"},
+ {-34000,-42100,3,380,95,"Ferry run"},
+ {4700,-20300,2,380,95,"Clinic yard"},
+ {27200,-5800,2,380,95,"Hospital green"},
+ {5100,24000,0,380,95,"Goods yard"},
+ {-17300,-25000,3,380,95,"Pepper alley"},
+ {-35200,34300,0,380,95,"Coconut flip"},
+ {53800,-39900,0,460,125,"Cape Road kicker"}
+};
+constexpr int KickerCount=sizeof(Kickers)/sizeof(Kickers[0]);
 struct Stop { V at; float angle; const char* title; };
 constexpr Stop Places[]={
  {{0,-40500,0},0,"Meera Radio Works"},
@@ -169,6 +194,7 @@ struct Plan {
         }
         for(int j=0;j<6;j++)for(int i=0;i<4;i++)
             add(Home,52500+j*2750,6200+i*10200,700,613,456,3+i);
+        for(const Kicker& k:Kickers)add(Ramp,k.x,k.y,k.way%2?125:k.length*.5f,k.way%2?k.length*.5f:125,k.height,k.way);
     }
 };
 inline const Plan& town(){

@@ -27,7 +27,8 @@ static Body look(const State& s,Performer& stage){
 static V onBike(const State& s,V p,bool front=false){
     const Saddle& m=Motorbike;
     if(front)p=m.stem+Frames::spin(p-m.stem,m.rake,s.bar*s.upright());
-    return s.bike+turn(s.bikeYaw).apply(slope(-s.tilt()).apply(p));
+    const V tyre{-66,0,0};
+    return s.bike+turn(s.bikeYaw).apply(slope(-s.tilt()).apply(tyre+Frames::pitchBy(-s.nose).apply(p-tyre)));
 }
 static State beside(float angle,float distance,float facing){
     State s;s.bike={2000,-40700,0};s.bikeYaw=.7f;
@@ -86,12 +87,13 @@ int main(){
     assert(off.hip<620&&off.wrist<900&&off.ankle<1100);
     // Ride: pull away, weave at speed, crawl round, brake to a stop, reverse.
     State s=beside(-Pi/2,70,.7f);
+    s.bike={-1500,-40650,0};s.bikeYaw=s.yaw=s.look=0;s.feet=s.bike+V{0,-70,0};
     Performer stage;Body last=look(s,stage);Fastest ignored;
     step(s,stage,Mount,last,ignored);
     while(s.busy())step(s,stage,0,last,ignored);
-    struct Leg{unsigned keys;float seconds;} route[]={{0,.6f},{Forward,1.6f},{Forward|Right,.8f},{Forward|Left,1.4f},{Forward|Right,.6f},
-        {Climb,1.4f},{0,.8f},{Forward|Left,.5f},{Left,.9f},{Climb,.9f},{Back,1.2f},{Back|Right,.6f},{Climb,.6f},{0,.7f}};
-    float hands=0,pegs=0,ground=0,lean=0,bars=0,fastest=0;int down=0,up=0;
+    struct Leg{unsigned keys;float seconds;} route[]={{0,.6f},{Forward,1.5f},{Forward|Right,.35f},{Forward|Left,.7f},{Forward|Right,.35f},
+        {Forward|Run,1.2f},{Climb,1.6f},{0,.8f},{Forward|Left,.5f},{Left,.9f},{Climb,.9f},{Back,1.2f},{Back|Right,.6f},{Climb,.6f},{0,.7f}};
+    float hands=0,pegs=0,ground=0,lean=0,bars=0,fastest=0,wheelie=0;int down=0,up=0;
     for(const Leg& l:route)for(int k=0;k<int(l.seconds*60);k++){
         step(s,stage,l.keys,last,ignored);
         for(int n=0;n<2;n++){
@@ -107,11 +109,12 @@ int main(){
             down++;ground=std::fmax(ground,std::fabs(lowest));
         }
         if(s.prop<.004f)up++;
+        wheelie=std::fmax(wheelie,s.nose);
         lean=std::fmax(lean,std::fabs(s.tilt()));bars=std::fmax(bars,std::fabs(s.bar));fastest=std::fmax(fastest,s.speed());
     }
-    printf("  ride to %.0f cm/s, lean %.2f, bars %.2f rad: fists %.2f cm off the grips, boots %.2f off the pegs, resting boot %.2f off the road\n",
-        fastest,lean,bars,hands,pegs,ground);
-    assert(fastest>1000&&lean>.38f&&bars>.2f&&down>60&&up>100);
+    printf("  ride to %.0f cm/s, lean %.2f, bars %.2f, nose %.2f rad: fists %.2f cm off the grips, boots %.2f off the pegs, resting boot %.2f off the road\n",
+        fastest,lean,bars,wheelie,hands,pegs,ground);
+    assert(fastest>1300&&lean>.3f&&bars>.2f&&wheelie>.55f&&down>60&&up>100);
     assert(hands<.6f&&pegs<.6f&&ground<.6f);
     // Parked, the bike leans on its stand; ridden, it comes upright.
     State parked;assert(parked.tilt()<-.1f&&parked.upright()<.01f);

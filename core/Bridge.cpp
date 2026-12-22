@@ -23,6 +23,8 @@ int order(int op,int arg){
     if(op==0){Life.resume();return 1;}
     if(op==6){Life.stash();return 1;}
     if(op==5)return Life.shop(arg);
+    if(op==8)return Life.swap(arg);
+    if(op==9)return Life.fetch(Player);
     if(op==7)return Life.grid(Player);
     if(op==3||op==4)return Life.work(op,arg);
     if(op==2)return Life.equip(Player,arg);
@@ -181,6 +183,27 @@ float* traffic(){
     }
     return values;
 }
+// Tricks, dares, signals and reputation for the page.
+float* thrills(){
+    static float v[24+12+3*Relay::StreetLife::Notes+3*Relay::StreetLife::SignalCount];
+    const auto& r=Life.run;
+    v[0]=r.pot;v[1]=float(r.mult);v[2]=Relay::limit(1-r.quiet/3.2f,0,1);v[3]=float(r.now);v[4]=r.amount;
+    v[5]=float(Life.rank());v[6]=float(Life.book[25]);v[7]=float(Life.rankAt(Life.rank()+1));v[8]=float(Life.noted);
+    v[9]=float(Life.signalsFound());v[14]=-1;v[13]=1e9f;
+    for(int i=0;i<Relay::StreetLife::SignalCount;i++){
+        const Relay::V at=Life.signal(i),d=at-Player.feet;float* p=v+36+3*Relay::StreetLife::Notes+3*i;
+        p[0]=at.x;p[1]=at.y;p[2]=Life.heard(i)?-1:at.z;
+        const float far=d.length();
+        if(!Life.heard(i)&&far<v[13]){v[10]=d.x;v[11]=d.y;v[12]=d.z;v[13]=far;v[14]=float(i);}
+    }
+    v[15]=float(Life.book[26]);v[16]=float(Life.book[27]&65535)*.1f;v[17]=float(Life.book[27]>>16)*.1f;
+    for(int i=0;i<3;i++){
+        const auto s=Life.slot(i);float* p=v+24+4*i;
+        p[0]=float(s.id);p[1]=s.id<0?0:float(Life.goal(s));p[2]=float(s.done);p[3]=s.id<0?0:float(Life.reward(s));
+    }
+    for(int i=0;i<Relay::StreetLife::Notes;i++){float* p=v+36+3*i;p[0]=float(Life.notes[i].kind);p[1]=Life.notes[i].a;p[2]=Life.notes[i].b;}
+    return v;
+}
 float* parts(){return buffer;}
 int yardParts(){count=0;Relay::Pen d{nullptr,add};d.cast=true;d.foliage=true;Relay::worldScene(d,Player);return count;}
 int update(float t,unsigned keys,float u,float v,int cmd,float ax,float ay){
@@ -192,7 +215,7 @@ int update(float t,unsigned keys,float u,float v,int cmd,float ax,float ay){
     return count;
 }
 float* statusData(){
-    static float values[106];
+    static float values[116];
     const auto view=Life.view(Player);
     values[0]=view.eye.x;values[1]=view.eye.y;values[2]=view.eye.z;
     values[3]=view.aim.x;values[4]=view.aim.y;values[5]=view.aim.z;
@@ -229,6 +252,9 @@ float* statusData(){
     // The motorbike's lean, handlebar angle and side stand (1 down, parked).
     const bool parked=Life.road.driving();
     values[103]=parked?-.15f:Player.tilt();values[104]=parked?0:Player.bar*Player.upright();values[105]=parked?1:1-Player.upright();
+    // Its height off the road, nose angle, slide, flight, last knock and landing.
+    values[106]=Player.bike.z;values[107]=Player.nose;values[108]=Relay::wrap(Player.bikeYaw-Player.course);values[109]=Player.aloft;
+    values[110]=Player.jolt;values[111]=float(Player.knocks);values[112]=float(Player.landings);values[113]=Player.land;values[114]=Player.topSpeed();values[115]=Player.sliding;
     values[97]=Life.road.driver;values[98]=Player.throttle;values[99]=Life.road.impacts;
     values[100]=Life.road.driving()?Life.road.cars[Life.road.driver].model:0;
     values[101]=Life.road.nearby>=0?Life.road.cars[Life.road.nearby].model:0;

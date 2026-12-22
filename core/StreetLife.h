@@ -16,6 +16,7 @@ struct StreetLife {
         V station{};
         float lag=0,strike=0;
         float gait=0,tempo=0,trot=0; // stride amount, walking tempo and run blend for the body
+        float leap=0;V aside{};      // jumping clear of the motorbike, and which way
         void smooth(float dt){
             const float target=limit(pace/45,0,1);
             gait+=(target-gait)*low(1,dt*(target>gait?10.f:4.6f));
@@ -39,6 +40,36 @@ struct StreetLife {
             if(!road.collides(c,34,s)){slot=c;return true;}
         }
         return false;
+    }
+    // Bring the motorbike to a clear spot beside her.
+    int fetch(State& s)const{
+        if(s.seated||!canArm(s))return 0;
+        for(int k=0;k<36;k++){
+            const V p=ground(s.feet)+heading(s.look+(k%2?-1.f:1.f)*(1.3f+.3f*(k/2%6)))*(170.f+90*(k/12));
+            bool room=!State::bumps(p,s.look)&&!road.occupied(p,120)&&clearRay(p+Up*90,ground(s.feet)+Up*90);
+            for(auto& b:person)if(b.present&&(b.p-p).length()<115)room=false;
+            if(!room)continue;
+            s.bike=p;s.bikeYaw=s.course=s.look;s.bar=s.nose=s.rise=s.heave=s.swing=0;s.prop=1;s.aloft=false;
+            return 1;
+        }
+        return 0;
+    }
+    // Riding into someone: they stumble, she is knocked, and a run of tricks is over.
+    void clip(State& s){
+        if(!s.seated||road.driving()||s.speed()<150||s.feet.z>120)return;
+        const V f=heading(s.bikeYaw);
+        for(int i=0;i<Max;i++){
+            Body& b=person[i];
+            if(!b.present||b.down||b.stagger>0)continue;
+            const V rel=ground(b.p-s.bike),near=f*limit(rel.dot(f),-72,72),off=rel-near;
+            if(off.length()>38||(rel.dot(heading(s.course))*(s.throttle<0?-1.f:1.f)<-20))continue;
+            const V away=off.length()>1?off.unit():Up.cross(f)*(i%2?1.f:-1.f);
+            b.stagger=.86f;b.pace=b.leap=0;b.mood=-2;contacts++;hit=.2f;
+            for(float r=60;r>0;r-=20)if(free(ground(s.bike)+near+away*r)){b.p=ground(s.bike)+near+away*r;break;}
+            s.knock(s.speed());s.throttle*=.45f;
+            if(i>=Residents)incident(s,3,2.1f);
+            return;
+        }
     }
     int swings=0,contacts=0;
     float fist=0;
@@ -65,6 +96,7 @@ struct StreetLife {
     #include "Dispatch.inl"
     #include "Sprint.inl"
     #include "Jobs.inl"
+    #include "Thrills.inl"
     void init(const State& s){
         road.init(s);
         initialized=true;
@@ -228,6 +260,10 @@ struct StreetLife {
         minute+=dt*.5f;if(minute>=1440)minute-=1440;
         elapsedDay+=dt;
         const float delta=dt;
+        // The motorbike's path over the next two thirds of a second.
+        const bool riding=s.seated&&!road.driving()&&s.speed()>170;
+        const V go=heading(s.course)*(s.throttle<0?-1.f:1.f),across=Up.cross(go);
+        const float reach=riding?90+.66f*s.speed():0;
         for(int i=0;i<Residents;i++){
             Body& b=person[i];
             dt=delta;
@@ -266,8 +302,10 @@ struct StreetLife {
             float speed=b.fear?415:(b.commuting?164:104)+(i%5)*8;
             if(wet&&!b.fear)speed*=1.31f;
             V next=b.p+f*(low((dst-b.p).length(),speed*dt));
-            V obst=(b.p-s.bike).length()<dist?s.bike:s.feet;
-            if((next-obst).length()<90&&(next-obst).dot(f)<0){
+            // Round the motorbike from end to end, not only its middle.
+            const V along=heading(s.bikeYaw),frame=s.bike+along*limit((b.p-s.bike).dot(along),-60,60);
+            V obst=ground((b.p-frame).length()<dist?frame:s.feet);
+            if((next-obst).length()<(s.seated?74:90)&&(next-obst).dot(f)<0){
                 V side=Up.cross(f);
                 next=b.p+side*((b.p-obst).dot(side)>0?1.f:-1.f)*(speed*dt);
             }
@@ -278,6 +316,14 @@ struct StreetLife {
                     next=b.p+side*(rel.dot(side)>0?1.f:-1.f)*(dt*370);
                 }
             }
+            // Someone in the way of the motorbike hears it and leaps clear.
+            const V rel=ground(b.p-s.feet);
+            if(riding&&b.leap<=0&&rel.dot(go)>-30&&rel.dot(go)<reach&&absf(rel.dot(across))<92){
+                b.aside=across*(rel.dot(across)<0?-1.f:1.f);
+                if(!free(b.p+b.aside*70)||road.occupied(b.p+b.aside*70,24))b.aside=b.aside*-1;
+                b.leap=.34f;if(b.mood>-1)b.mood--;
+            }
+            if(b.leap>0){b.leap=decay(b.leap,dt);next=b.p+b.aside*(460*dt);}
             if(local&&(!free(next)||road.occupied(next,24))){
                 for(int k=1;k<=8;k++){
                     float turn=((k+1)/2)*.52f*((k%2)?1:-1);
@@ -385,7 +431,7 @@ struct StreetLife {
         }
         if(!s.mapOpen&&s.mission.screen==Screen::Street&&!s.mission.inside()){
             if((cmd&Speak)&&!fist&&nearby>=0&&!gun&&!heat&&s.speakerNear()<0){
-                meeting=nearby;person[meeting].visits++;person[meeting].yaw=face(s.feet-person[meeting].p);
+                meeting=nearby;score(Chats,1);person[meeting].visits++;person[meeting].yaw=face(s.feet-person[meeting].p);
                 person[meeting].pace=0;s.velocity={};s.pending=0;hello=0;greeting=-1;return;
             }
             if(canArm(s)){
@@ -427,9 +473,10 @@ struct StreetLife {
         }else{
             s.frame(dt,keys,dx,dy);
             if(road.driving()&&!s.seated)reset=true;
-            if(!reset&&!travel&&street&&!road.driving()&&s.feet.z<140&&road.occupied(s.feet,s.seated?40:26)){
+            if(!reset&&!travel&&street&&!road.driving()&&s.seated&&mounted&&s.feet.z<140)road.brush(s,bike,bikeYaw);
+            else if(!reset&&!travel&&street&&!road.driving()&&s.feet.z<140&&road.occupied(s.feet,s.seated?40:26)){
                 s.feet=feet;s.velocity={};s.throttle=0;
-                s.seated=mounted;s.bike=bike;s.bikeYaw=bikeYaw;
+                s.seated=mounted;s.bike=bike;s.bikeYaw=s.course=bikeYaw;
             }
         }
         if(reset||travel||s.mission.inside()){
@@ -441,8 +488,10 @@ struct StreetLife {
                 for(int j=Residents;j<Max;j++)person[j].present=false;
                 road=Traffic{};road.init(s);
             }
+            run=Streak{};
             return;
         }
+        thrill(s,dt);
         if(!canArm(s)){holster();fist=0;cover=crouch=false;}
         if(s.mapOpen||s.mission.screen!=Screen::Street){nearby=greeting=-1;hello=0;return;}
         pause=decay(pause,dt);hello=decay(hello,dt);hot=decay(hot,dt);hurt=decay(hurt,dt);
@@ -456,7 +505,7 @@ struct StreetLife {
         }
         melee(s,cmd,dt);takeDrop(s);
         sprint(s,dt,feet);
-        walk(s,dt);patrol(s,dt);
+        walk(s,dt);patrol(s,dt);clip(s);
         road.flow(s,dt,*this);road.scan(s);
     }
 };

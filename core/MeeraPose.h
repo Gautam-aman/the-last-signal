@@ -334,6 +334,8 @@ struct MeeraPose : Frames {
     static Ride rideOf(const State& s){
         Ride d;
         d.speed=s.throttle;d.roll=s.tilt();d.bar=s.bar;d.prop=s.prop;d.surge=s.surge;d.twist=s.twist;d.clock=s.clock;
+        d.nose=s.nose;d.slip=s.sliding||absf(wrap(s.bikeYaw-s.course))>.04f?wrap(s.bikeYaw-s.course):0.f;
+        d.air=s.aloft?ease(s.airtime/.18f):0.f;d.arms=s.arms;d.land=s.land;
         return d;
     }
     // Getting on or off the bike, in the bike's frame.

@@ -84,6 +84,18 @@ struct State
     // seated amount, and how far the view still has to glide. Not saved.
     float bar=0,prop=1,twist=0,saddle=0;
     V glide{};
+    // The motorbike in play: climb rate, nose angle, way of travel while sliding, time
+    // off the ground, hands thrown up in the air, and the shock of the last knock.
+    float rise=0,nose=0,course=0,airtime=0,arms=0,jolt=0,grip=1;
+    bool aloft=false,sliding=false;
+    // The view on the motorbike: a height that lags behind a jump, so she visibly rises,
+    // and a swing to the side with more room, so a raised wheel can be seen.
+    float heave=0,swing=0;
+    int side=1;
+    int tune=0;                      // each step of reputation makes it faster
+    unsigned knocks=0,landings=0;
+    static constexpr float Fall=1400;
+    float topSpeed()const{return 2400.f+tune*190;}
     float remainder=0,manualLook=0;
     unsigned previous=0,pending=0;
     static constexpr float Step=1.f/120, Radius=30, BikeRadius=96;
@@ -126,12 +138,88 @@ struct State
         }
         return false;
     }
+    // Whether a lot stops something at p. Unlike solid(), a ramp only blocks where its
+    // deck is a step up. The bike can clear ledges in the air but nothing taller.
+    static bool stops(const Lot& b,V p,bool wheels){
+        if(b.kind==Ramp)return b.deck(p)>p.z+(wheels?26:18);
+        return b.kind==Boundary||(wheels&&!b.ledge)||p.z+.05f<b.height;
+    }
+    static bool barred(V p,float radius){
+        const auto& plan=town();
+        const Cell& cell=plan.around(p);
+        for(int i=0;i<cell.used;i++){
+            const auto& b=plan.lots[cell.refs[i]];
+            if(b.near(p,radius)&&stops(b,p,false))return true;
+        }
+        return false;
+    }
+    // The bike is long and narrow: three discs from wheel to wheel. Says whether it
+    // touches anything and, if asked, which way that pushes back.
+    static constexpr float Half=58,Slim=36;
+    static bool bumps(V at,float yaw,V* push=nullptr){
+        const auto& plan=town();
+        const V f=heading(yaw);
+        for(int k=1;k>=-1;k--){
+            const V p=at+f*(Half*k);
+            const Cell& cell=plan.around(p);
+            for(int i=0;i<cell.used;i++){
+                const auto& b=plan.lots[cell.refs[i]];
+                if(!b.near(p,Slim)||!stops(b,p,true))continue;
+                if(push){
+                    const float u=p.x-b.x,v=p.y-b.y;
+                    V n{u-limit(u,-b.dx,b.dx),v-limit(v,-b.dy,b.dy),0};
+                    if(n.length()<.5f)n=b.dx-absf(u)<b.dy-absf(v)?V{u<0?-1.f:1.f,0,0}:V{0,v<0?-1.f:1.f,0};
+                    *push=n.unit();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+    // Meet something at an angle and slide off it, or square on and stop. Returns true
+    // when the bike should keep to its new course.
+    bool glance(V n,float hit){
+        const V go=heading(course)*(throttle<0?-1.f:1.f);
+        const float into=high(0,-go.dot(n));
+        if(into>.74f){
+            if(hit>260)knock(hit);
+            throttle*=hit>260?-.14f:0;
+            return false;
+        }
+        const V along=(go+n*into).unit()*(throttle<0?-1.f:1.f);
+        const float wall=atan2f(along.y,along.x);
+        course=wrap(course+wrap(wall-course)*.5f);
+        bikeYaw=wrap(bikeYaw+wrap(wall-bikeYaw)*.22f);
+        throttle*=1-.05f*into;
+        jolt=high(jolt,low(.2f,into*.12f+hit/12000));
+        return true;
+    }
+    // The surface under the bike: road, ramp deck or the top of a ledge it has reached.
+    static float surface(V p){
+        float top=0;
+        const auto& plan=town();
+        const Cell& cell=plan.around(p);
+        for(int i=0;i<cell.used;i++){
+            const auto& b=plan.lots[cell.refs[i]];
+            if(b.kind==Ramp&&b.near(p,8)){const float h=b.deck(p);if(h<p.z+30)top=high(top,h);}
+            else if(b.ledge&&b.height<p.z+12&&b.near(p,40))top=high(top,b.height);
+        }
+        return top;
+    }
+    // How far the camera could back away, along a heading, before meeting a wall.
+    float open(float way)const{
+        const V from=bike+Up*120,dir=Up*.2f-heading(way);
+        for(float r=60;r<560;r+=50)if(solid(from+dir*r,14))return r;
+        return 560;
+    }
+    // A knock ends a run of tricks and shakes the view. Harder hits shake more.
+    void knock(float speed){jolt=high(jolt,limit(speed/1500,.25f,1));knocks++;arms=0;}
     bool clear(V p) const{
         const V f=heading(bikeYaw);
         const V closest=bike+f*limit((p-bike).dot(f),-69,69);
-        return !solid(p,Radius) && (p.z>109 || (V{p.x,p.y,0}-closest).length()>46);
+        return !barred(p,Radius) && (p.z>109 || (V{p.x,p.y,0}-closest).length()>46);
     }
-    bool canRide()const{return !air && !climb && feet.z<1 && (bike-feet).length()<203;}
+    bool canRide()const{return !air && !climb && absf(feet.z-bike.z)<40 && V{bike.x-feet.x,bike.y-feet.y,0}.length()<203;}
     bool busy()const{return boarding<approach+(seated?Board:Leave);}
     // How far a leg has swung over the seat: 0 beside the bike, 1 settled on it.
     float astride()const{
@@ -210,6 +298,7 @@ struct State
         look=wrap(look+Step*2.35f*(float(bool(keys&PanRight))-float(bool(keys&PanLeft))));
         pitch=limit(pitch+Step*1.5f*(float(bool(keys&PanDown))-float(bool(keys&PanUp))),-.32f,1.12f);
         blocked=high(0,blocked-Step);
+        jolt=high(0,jolt-Step*2.6f);
         boarding=low(9,boarding+Step);
         saddle+=(float(seated)-saddle)*(Step*4.5f);
         glide=glide*(1-Step*5);
@@ -230,7 +319,7 @@ struct State
         if(eager>0)pressed&=~Mount;
         if(pressed&Mount){
             if(seated){
-                if(absf(throttle)>30 || !exitPoint(feet))blocked=1.1f;
+                if(aloft || absf(throttle)>30 || !exitPoint(feet))blocked=1.1f;
                 else{
                     blocked=0;yaw=bikeYaw;seated=false;throttle=0;lean=0;
                     stride=tempo=sprint=bend=surge=land=flight=0;
@@ -243,27 +332,67 @@ struct State
                 flank=from.y>12?1:-1;
                 float turned=0;facing(0,&turned);
                 boarding=0;approach=limit(walkUp()/250+.09f*turned,.1f,1.35f);
-                seated=true;yaw=bikeYaw;velocity={};glide=d;feet=bike;
+                seated=true;yaw=course=bikeYaw;grip=1;velocity={};glide=d;feet=bike;
                 bar=twist=surge=0;prop=1;
             }
         }
         if(seated){
             const float before=throttle;
-            const float target=(keys&Climb)?0:x>0?1270.f:x<0?-285.f:0;
-            const float accel=(keys&Climb || throttle*x<0)?1580.f:x?595.f:390.f;
+            const bool brake=keys&Climb,shift=(keys&Run)&&!busy();
+            // Brake while turning at speed and the back wheel steps out.
+            sliding=!aloft&&brake&&y!=0&&absf(throttle)>(sliding?330:560);
+            const float top=topSpeed()*(nose>.25f&&!aloft?.78f:1.f),pull=limit(throttle/top,0,1);
+            const float target=brake?0:x>0?top:x<0?-285.f:0;
+            const float accel=aloft?0:sliding?430.f:brake || throttle*x<0?1750.f:x>0?940-690*pull*pull:x<0?595.f:330.f;
             throttle+=limit(target-throttle,-accel*Step,accel*Step);
-            const float steer=y*limit(throttle/205,-1,1);
-            bikeYaw=wrap(bikeYaw+steer*Step*(2.22f-.00074f*absf(throttle)));
-            lean+=(steer*limit(absf(throttle)/850,0,1)-lean)*Step*6;
+            // With power on she can always paddle the bike round, even against a wall.
+            const float moving=x&&!aloft&&absf(throttle)<118?x*118:throttle;
+            const float steer=y*limit(moving/205,-1,1),held=throttle/884;
+            const float faced=bikeYaw;
+            bikeYaw=wrap(bikeYaw+steer*Step*2.15f/root(1+held*held)*(aloft?.3f:sliding?1.8f-1.1f*low(1,absf(wrap(bikeYaw-course))):nose>.25f?.5f:1.f));
+            if(bumps(bike,bikeYaw)&&!bumps(bike,faced))bikeYaw=faced;
+            lean+=(steer*limit(absf(throttle)/850,0,1)*(aloft?.5f:1.f)-lean)*Step*6;
+            // Tyres pull the bike the way it points, slowly while it slides.
+            const float slip=wrap(bikeYaw-course);
+            grip=sliding?high(.05f,grip-Step*7):low(1,grip+Step*1.9f);
+            if(!aloft)course=wrap(course+slip*low(1,Step*(1.7f+24*grip*grip)));
+            // Shift lifts the front wheel under power, and throws both hands up in the air.
+            const bool wheelie=shift&&x>0&&!brake&&throttle>150;
+            const float want=aloft?atan2f(rise,high(absf(throttle),200))*.8f+(shift?.06f:0):
+                wheelie?.66f*limit((throttle-150)/300,0,1):brake&&throttle>250&&!sliding?-.05f:0;
+            nose+=(want-nose)*Step*(aloft?4.f:want>nose?3.6f:5.2f);
+            arms+=(float(aloft&&shift&&airtime>.12f)-arms)*Step*(shift?9.f:12.f);
             if(manualLook<=0 && (absf(throttle)>40||busy())) look=wrap(look+wrap(bikeYaw-look)*Step*4);
-            const V next=bike+heading(bikeYaw)*(Step*throttle);
-            if(solid(next,BikeRadius))throttle=0;
-            else{bike=next;spin=wrap(spin+Step*throttle/31);}
+            const V next=bike+heading(course)*(Step*throttle);
+            V push;
+            if(!bumps(next,bikeYaw,&push)){bike=next;spin=wrap(spin+Step*throttle/31);}
+            else if(glance(push,absf(throttle))){
+                const V off=bike+heading(course)*(Step*throttle)+push*.9f;
+                if(!bumps(off,bikeYaw)){bike=off;spin=wrap(spin+Step*throttle/31);}
+            }
+            // Follow the ground, or fly when it drops away faster than the bike can fall.
+            const float ground=surface(bike),drop=rise-Fall*Step,flown=bike.z+drop*Step;
+            if(flown>ground+.05f){aloft=true;rise=drop;bike.z=flown;airtime+=Step;}
+            else{
+                if(aloft){
+                    aloft=false;landings++;land=limit(-rise/950,.12f,1);jolt=high(jolt,land*.4f);
+                    // Hands still in the air at touchdown: that hurts.
+                    if(arms>.45f){knock(900);throttle*=.45f;}
+                }
+                rise=(ground-bike.z)/Step;bike.z=ground;airtime=0;
+                if(rise<-700)rise=0;
+            }
             feet=bike;yaw=bikeYaw;
-            stride=tempo=sprint=bend=land=flight=0;
+            heave+=(bike.z-heave)*(Step*(aloft?2.4f:6.5f));
+            const float show=manualLook>0?0:aloft?.4f:nose>.25f?.52f:0;
+            if(show>0&&absf(swing)<.04f)side=open(look+.5f)>open(look-.5f)+40?1:-1;
+            swing+=(show*side-swing)*(Step*(show>0?2.6f:3.4f));
+            stride=tempo=sprint=bend=flight=0;land=high(0,land-Step*2.6f);
             const float v=absf(throttle);
-            bar+=(y*low(.32f,.62f*atan2f(132*(2.22f-.00074f*v)/high(v,205),1))-bar)*(Step*6);
-            prop+=(float(v<55)-prop)*(Step*(v<55?5.f:8.f));
+            // Bars turn into a corner, and against a slide.
+            const float turn=y*low(.32f,.62f*atan2f(132*2.15f/(root(1+held*held)*high(v,205)),1));
+            bar+=((sliding?limit(-slip*.8f,-.32f,.32f):turn*(nose>.25f?.4f:1.f))-bar)*(Step*6);
+            prop+=(float(v<55&&!aloft)-prop)*(Step*(v<55&&!aloft?5.f:8.f));
             twist+=(float(x>0&&!(keys&Climb))-twist)*(Step*8);
             surge+=(limit((throttle-before)*(before<0?-1.f:1.f)/(Step*1100),-1,1)-surge)*(Step*6);
             return;
@@ -288,9 +417,9 @@ struct State
         velocity=velocity+inc;
         const V old=feet;
         V next=feet;next.x+=velocity.x*Step;
-        if(clear(next)||(!clear(feet)&&!solid(next,Radius)))feet=next;else velocity.x=0;
+        if(clear(next)||(!clear(feet)&&!barred(next,Radius)))feet=next;else velocity.x=0;
         next=feet;next.y+=velocity.y*Step;
-        if(clear(next)||(!clear(feet)&&!solid(next,Radius)))feet=next;else velocity.y=0;
+        if(clear(next)||(!clear(feet)&&!barred(next,Radius)))feet=next;else velocity.y=0;
         const float pace=speed();
         gait(pace,wrap(yaw-heading0)/Step,(pace-pace0)/Step,Step);
         if(!air)phase=advance(phase,(feet-old).length(),tempo,sprint);
@@ -300,6 +429,7 @@ struct State
         for(int i=0;i<cell.used;i++){
             const auto& b=plan.lots[cell.refs[i]];
             if(b.ledge && b.height<=feet.z+.05f && b.near(feet,Radius))floorZ=high(floorZ,b.height);
+            if(b.kind==Ramp && b.near(feet,4) && b.deck(feet)<=feet.z+18)floorZ=high(floorZ,b.deck(feet));
         }
         const bool flying=air;
         const float fall=velocity.z;
@@ -426,9 +556,13 @@ struct State
             return {w.at+face*102+Up*152+Up.cross(face)*15, w.at+Up*137};
         }
         V aim=feet+glide+Up*(111+9*saddle);
-        const V dir=Up*sinf(pitch)-heading(look)*cosf(pitch);
+        if(seated)aim.z+=.66f*(heave-bike.z);
+        // Lower and further back in the air, to see the drop under the wheels.
+        const float tip=seated?pitch-.05f*absf(swing):pitch;
+        const V dir=Up*sinf(tip)-heading(look+swing*saddle)*cosf(tip);
         const float motion=limit(speed()/(seated?1250.f:560.f),0,1);
-        float reach=fmix(310.f+35.f*motion,468.f+64.f*motion,saddle);
+        const float rush=seated?limit((speed()-1250)/2100,0,1):0;
+        float reach=fmix(310.f+35.f*motion,468.f+64.f*motion+70*rush+80*absf(swing),saddle);
         // Cushion the camera above the hips. Very small gait displacements
         // leave aiming steady while keeping the weight of a running step.
         if(!seated&&!air&&climb<=0){

@@ -92,7 +92,15 @@ struct Recording {
                 s.waypoint=pin;
             }
         }
-        if(State::solid(s.bike,State::BikeRadius))return false;
+        // Ramps came later than some saves. Move anything left in their way to the foot.
+        for(const Kicker& k:Kickers){
+            const V way=Lot::way(k.way),at{k.x,k.y,0};
+            const Block body{k.x,k.y,k.way%2?125:k.length*.5f,k.way%2?k.length*.5f:125,k.height,false};
+            if(body.near(s.bike,State::BikeRadius))s.bike=at-way*(k.length*.5f+420);
+            if(s.seated)s.feet=s.bike;
+            else if(body.near(s.feet,State::Radius)&&s.feet.z<k.height+1){s.feet=at-way*(k.length*.5f+180);s.feet.z=0;}
+        }
+        if(State::bumps(s.bike,s.bikeYaw))return false;
         if(s.mission.inside()){
             if(s.seated||s.feet.z!=0||!roomClear(s.feet,State::Radius))return false;
         }else if(s.seated){

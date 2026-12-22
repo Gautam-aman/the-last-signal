@@ -142,6 +142,24 @@ struct Traffic {
             }
         }
     }
+    // The motorbike against other vehicles: slide off a flank, stop at a square hit.
+    void brush(State& s,V before,float faced)const{
+        const V f=heading(s.bikeYaw);
+        for(int i=0;i<Count;i++)for(int k=1;k>=-1;k--){
+            const Car& c=cars[i];const V p=s.bike+f*(State::Half*k);
+            if(!c.near(p,State::Slim-6))continue;
+            const V ahead=heading(c.yaw),side=Up.cross(ahead),d=p-c.p;
+            const float u=d.dot(ahead),v=d.dot(side),deepU=c.halfLength()-absf(u),deepV=c.halfWidth()-absf(v);
+            const V n=deepU<deepV?ahead*(u<0?-1.f:1.f):side*(v<0?-1.f:1.f);
+            const float out=(deepU<deepV?deepU:deepV)+State::Slim-5;
+            s.glance(n,absf(s.throttle));
+            const V clearOf=s.bike+n*high(0,out);
+            const bool room=!State::bumps(clearOf,s.bikeYaw)&&out<70;
+            s.bike=room?clearOf:before;if(!room){s.bikeYaw=s.course=faced;s.throttle*=.5f;}
+            s.feet=s.bike;s.yaw=s.bikeYaw;
+            return;
+        }
+    }
     void scan(const State& s){
         nearby=-1;
         if(s.seated||s.air||s.climb||s.feet.z>1||s.canRide()||s.mission.inside())return;

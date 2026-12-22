@@ -16,6 +16,7 @@ int work(int op,int arg){
         if(++book[19]<unsigned(steps))return 1;
         if(job>5)book[20]|=1<<job;
         book[0]+=fees[job];book[18]=book[19]=book[21]=0;
+        score(Jobs,1);
         return fees[job];
     }
     return 0;
