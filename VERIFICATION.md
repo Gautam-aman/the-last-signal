@@ -1,3 +1,36 @@
+# The Last Signal · Build 16.3 verification
+
+Build 16.3 replaces the climbing and riding animation and adds getting on and off the motorbike. The poses are in `core/Riding.h`, `core/Climbing.h` and `core/Rig.h`; the timing is in `core/SignalMotion.h`. The motorbike model gained steering bars and a side stand, its exhaust moved to the right, and the scooter model was reshaped so a rider fits it. `game.wasm` was rebuilt with Zig 0.17.1; `software.wasm` was not rebuilt. The save format is unchanged.
+
+## What plays differently
+
+- Getting on the motorbike takes 1 to 2.2 seconds, depending on how far she has to walk round. The bike waits until she is settled. Getting off takes 0.75 seconds.
+- She gets off on the left, beside the seat, when there is room.
+- A climb takes about 1 second for the usual crate, up from 0.82. From more than half a metre away she steps up to the wall first.
+- The motorbike leans up to 26 degrees, up from 14. Speed, steering and collisions are unchanged.
+
+## Checks for climbing and riding
+
+- New `tests/Riding.cpp` and `tests/Climbing.cpp`, run by `npm test`, drive the real movement code:
+
+  | | Build 16.2 | Build 16.3 |
+  |---|---|---|
+  | Palms from the grips in a full turn | up to 34 cm | at most 0.02 cm |
+  | Boots from the pegs | up to 14 cm | at most 0.02 cm |
+  | Palms slip while holding a ledge | 59 cm | 0.00 cm |
+
+- Riding covers 168 ways of getting on and off, from every side, distance and direction, and a route with full turns, braking, stopping and reversing. No hand, foot or hip ever jumps.
+- Climbing covers 108 climbs onto ledges from 66 to 158 cm. Boots go at most 2.8 cm into the wall.
+- Walking was compared joint by joint with Build 16.2 over 4,320 poses. It is the same apart from a slight forearm twist that evens out the sleeve.
+- `npm test` covers 36 passing checks, up from 34.
+- In Chromium (WebGL 2) at Market Lane and the Lighthouse: got on the motorbike, rode, turned both ways and stopped; climbed the sea wall; watched a scooter in traffic, hailed it and rode it. Got on the motorbike in compatibility mode. No console errors.
+
+## Limits of this pass
+
+Frame rate was not measured, and only Chromium was tested. The browser checks ran slowly in a background window, so timing was judged from the tests and the side-by-side clips rather than live play. Getting into cars and the auto-rickshaw is still instant, and so is getting on a scooter. Feet do not adapt to slopes or kerbs.
+
+---
+
 # The Last Signal · Build 16.2 verification
 
 Build 16.2 replaces the walking, running, jumping and standing animation in the C++ core (`core/MeeraPose.h`, `core/SignalMotion.h`, `core/StreetLife.h`, `core/Neighbourhood.inl` and `core/Bridge.cpp`), with small renderer changes in `src/Meera.js` and `src/Patrol.js`. Movement speeds, collisions, gameplay rules and the save format are unchanged. `game.wasm` was rebuilt with Zig 0.17.1; `software.wasm` was not rebuilt.

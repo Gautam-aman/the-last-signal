@@ -6,7 +6,7 @@
 
 An open-world mystery sandbox on the Indian coast, playable right in your browser.
 
-![Version](https://img.shields.io/badge/build-16.2%20Sandbox-c9a227)
+![Version](https://img.shields.io/badge/build-16.3%20Sandbox-c9a227)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-C%2B%2B17-654FF0?logo=webassembly&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r171-000000?logo=threedotjs&logoColor=white)
@@ -19,6 +19,24 @@ An open-world mystery sandbox on the Indian coast, playable right in your browse
 ## About the game
 
 You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals and stay one step ahead of the police.
+
+## What's new in Build 16.3 · Climbing and riding
+
+![Before and after: getting on the motorbike, riding, turning and stopping](docs/riding-before-after.gif)
+
+Hands and feet now hold on to what they touch, and every move flows into the next.
+
+- 🏍️ **Hands on the grips, boots on the pegs**: fingers close round the handlebars and stay there, even in a full turn. Before, her palms drifted up to 34 cm off the bars
+- ↪️ **Leaning together**: Meera leans with the bike, looks into the corner and lets her inside knee open. The handlebars and front wheel steer, and the bike leans further than before
+- 🦶 **Foot down**: she rests on her left foot when the bike stops and lifts it as she pulls away
+- 🧍🏽‍♀️ **Getting on and off**: she walks round to the bike, takes the bars and swings a leg over as it comes up off its new side stand. Getting off plays the other way
+- 💨 **Small things**: her braid streams back with speed, and she looks over her shoulder to reverse
+- 🛵 **Scooter riders** sit properly, with feet on the floorboard and hands on the bars, and scooters lean into corners
+- 👢 **Boots** no longer poke through trouser legs when the toes point
+
+![Before and after: climbing onto a crate](docs/climbing-before-after.gif)
+
+- 🧗🏽‍♀️ **A real climb**: hands take the edge and stay planted while a boot pushes off the wall, the arms press her up, one leg swings over beside her hand, and she stands. From further away she steps up to the wall first
 
 ## What's new in Build 16.2 · Natural walking
 
@@ -126,7 +144,10 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 ├── src/               # Three.js renderer, HUD, phone, crowds, jobs, vehicles (JavaScript)
 │   └── Flesh.js       # Skin, eyes, hair, cloth and facial motion for every character
 ├── core/              # Game logic, story, traffic, weapons, police, jobs (C++17 → WebAssembly)
-│   └── MeeraPose.h    # Walking, running, jumping and standing poses for every character
+│   ├── MeeraPose.h    # Walking, running, jumping and standing poses for every character
+│   ├── Riding.h       # Riding, and getting on and off the motorbike
+│   ├── Climbing.h     # Climbing onto ledges
+│   └── Rig.h          # The shared body plan that lets one move flow into another
 ├── tests/             # Node, Python and C++ test suites
 ├── tools/             # Route-generation tool
 ├── serve.cjs          # Zero-dependency local server (127.0.0.1 only)
@@ -143,7 +164,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 ```bash
 npm install        # once, needs network access (esbuild + three)
 npm run build      # rebuilds site/game.js from src/
-sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 16.2 was built with 0.17.1)
+sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 16.3 was built with 0.17.1)
 npm test           # runs the game-logic tests against the compiled module
 ```
 

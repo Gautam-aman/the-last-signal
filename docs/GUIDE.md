@@ -34,6 +34,8 @@ The game opens on Market Lane at 16:40. You can follow the gold radio objective 
 | Phone, missions, saves | Up arrow, B, K |
 | Picture quality, weather, photo mode | G, P, O |
 
+Press E near the motorbike and Meera walks round and gets on. Hold W and she rides off as soon as she is settled. She rests a foot on the ground when the bike stops.
+
 ## Jobs and local stories
 
 **Work board** offers five repeatable jobs. Ice run pays ₹560. Late fare pays ₹790 for taking a porter from the railway halt to the ferry by car or auto. Press F at the pickup and drop-off. Check for “Ajith aboard” before leaving. If you get out, the passenger reappears when you board another eligible vehicle. The projectionist rides with you during The last matinee too.

@@ -1,3 +1,11 @@
+The Last Signal · Neeram sandbox · Build 16.3
+
+Original additions · $0 spent · no new third-party assets
+- core/Rig.h, Riding.h and Climbing.h · riding, climbing and getting on and
+  off the motorbike, written for this game
+- src/Metalwork.js and Utility.js · steering front ends, side stand and
+  reshaped scooter, built from code like the originals
+
 The Last Signal · Neeram sandbox · Build 16.2
 
 Original additions · $0 spent · no new third-party assets
