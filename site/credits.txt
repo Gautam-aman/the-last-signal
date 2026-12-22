@@ -1,3 +1,9 @@
+The Last Signal · Neeram sandbox · Build 16.2
+
+Original additions · $0 spent · no new third-party assets
+- core/MeeraPose.h, SignalMotion.h, StreetLife.h and Neighbourhood.inl ·
+  procedural walking, running, jumping and standing, written for this game
+
 The Last Signal · Neeram sandbox · Build 16.1
 
 Original additions · $0 spent · no new third-party assets

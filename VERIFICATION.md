@@ -1,3 +1,28 @@
+# The Last Signal · Build 16.2 verification
+
+Build 16.2 replaces the walking, running, jumping and standing animation in the C++ core (`core/MeeraPose.h`, `core/SignalMotion.h`, `core/StreetLife.h`, `core/Neighbourhood.inl` and `core/Bridge.cpp`), with small renderer changes in `src/Meera.js` and `src/Patrol.js`. Movement speeds, collisions, gameplay rules and the save format are unchanged. `game.wasm` was rebuilt with Zig 0.17.1; `software.wasm` was not rebuilt.
+
+## Checks for the walking update
+
+- New `tests/Gait.cpp`, run by `npm test`. It walks and runs a body at nine paces from 104 to 578 cm/s, covering every build and persona, and tracks the heel, ball and toe while they touch the ground:
+
+  | | Old gait | New gait |
+  |---|---|---|
+  | Soles slide while on the ground | 15–49% of walking speed | 0.2–2.3% (the test allows 4%) |
+  | Lowest point of the soles | 0.6–0.8 cm below the ground | at most 0.2 cm below |
+  | Meera's steps per minute, walking / running | 204 / 235 | 174 / 203 |
+
+- The same test checks that a stop settles into the standing pose within a second, that step length never shrinks as speed grows, and that 3,240 combinations of phase, speed, persona, jumping and landing give finite poses.
+- `npm test` printed 34 passing checks, up from 33.
+- In Chromium (WebGL 2, Ultra preset) at http://localhost:3000/: walked, ran and stopped along Market Lane past residents, with no errors from the game. The only console errors came from the test's simulated key presses, which lacked the element that a real key press always has.
+- Compared the old and new poses side by side in a separate viewer: walking, running, stopping, standing, jumping, and the elder's walk. See the images in `docs/`.
+
+## Limits of this pass
+
+Frame rate was not measured. The new pose code does more arithmetic per visible person, which should be small next to drawing them. Only Chromium was tested. Turning on the spot still pivots the feet, and climbing ledges and riding keep their earlier poses. People more than about 21 m away still use the simple leg swing.
+
+---
+
 # The Last Signal · Build 16.1 verification
 
 Build 16.1 changes only the browser renderer (`src/Flesh.js`, `src/Meera.js`, small hooks in `src/Display.js`, `src/Patrol.js` and `src/CoastalLight.js`, and the rebuilt `site/game.js`). The C++ core, `game.wasm`, save format and gameplay are unchanged.

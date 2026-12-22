@@ -6,7 +6,7 @@
 
 An open-world mystery sandbox on the Indian coast, playable right in your browser.
 
-![Version](https://img.shields.io/badge/build-16.1%20Sandbox-c9a227)
+![Version](https://img.shields.io/badge/build-16.2%20Sandbox-c9a227)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-C%2B%2B17-654FF0?logo=webassembly&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r171-000000?logo=threedotjs&logoColor=white)
@@ -19,6 +19,23 @@ An open-world mystery sandbox on the Indian coast, playable right in your browse
 ## About the game
 
 You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals and stay one step ahead of the police.
+
+## What's new in Build 16.2 · Natural walking
+
+![Before and after: Meera walking, seen from the side](docs/walk-before-after.gif)
+
+Everyone in Neeram now walks, runs, stops and stands like a person. The gait is new and lives in the C++ core, so Meera and every townsperson share it.
+
+- 👣 **Planted feet**: feet stay put on the road instead of sliding. While touching the ground, soles used to slide at 15–49% of walking speed; now it's under 2.5% at every pace
+- 🦶 **Heel to toe**: each step lands on the heel, rolls flat and pushes off the toe, with a straight supporting leg and a knee that folds as it swings through
+- 🏃🏽‍♀️ **A real run**: a forward lean, bent elbows, heels kicking up behind and a moment in the air between steps
+- ⏱️ **Natural rhythm**: step length and pace follow speed, so a stroll, a hurry in the rain and a sprint all look different. At walking speed Meera now takes about 174 steps a minute instead of 204
+- 🧍🏽‍♀️ **Body movement**: hips sway and turn, shoulders turn the other way, the head stays level, and the body leans into turns and into speeding up
+- 🛑 **Stopping and standing**: feet settle one after the other, then weight shifts slowly from leg to leg
+- 🦘 **Jumps** tuck the legs and reach for the ground, and the knees soak up the landing
+- 👴🏽 **Different walks**: women, men, older people and police officers each carry themselves their own way, and residents turn smoothly to face you
+
+![Before and after: poses across one walking stride and one running stride](docs/gait-before-after.jpg)
 
 ## What's new in Build 16.1 · Real people
 
@@ -109,6 +126,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 ├── src/               # Three.js renderer, HUD, phone, crowds, jobs, vehicles (JavaScript)
 │   └── Flesh.js       # Skin, eyes, hair, cloth and facial motion for every character
 ├── core/              # Game logic, story, traffic, weapons, police, jobs (C++17 → WebAssembly)
+│   └── MeeraPose.h    # Walking, running, jumping and standing poses for every character
 ├── tests/             # Node, Python and C++ test suites
 ├── tools/             # Route-generation tool
 ├── serve.cjs          # Zero-dependency local server (127.0.0.1 only)
@@ -125,7 +143,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 ```bash
 npm install        # once, needs network access (esbuild + three)
 npm run build      # rebuilds site/game.js from src/
-sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig 0.13.0)
+sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 16.2 was built with 0.17.1)
 npm test           # runs the game-logic tests against the compiled module
 ```
 
