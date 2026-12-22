@@ -98,7 +98,8 @@ float* atlas(){
     }
     return buffer;
 }
-float* joints(int index,float seconds){
+// Scale and persona come from the renderer so strides match each body's size.
+float* joints(int index,float seconds,float scale,int persona){
     static float matrices[Relay::SkinJoints*16+4];
     Relay::MeeraPose pose;
     if(index==101){pose.seatedDriver(0);}
@@ -106,7 +107,8 @@ float* joints(int index,float seconds){
         Relay::State walker;
         const auto& b=Life.person[index-12];
         walker.phase=b.phase;walker.clock=Life.meeting==index-12?seconds:Player.clock+index*1.27f;walker.velocity.x=b.pace;
-        pose.update(walker);
+        walker.stride=b.gait;walker.tempo=b.tempo;walker.sprint=b.trot;
+        pose.update(walker,scale,persona);
         if(b.down)pose.collapse(Relay::limit(((index>=12+Relay::StreetLife::Residents?9.f:32.f)-b.down)*2.2f,0,1),b.wound);
         else if(b.stagger>0&&b.wound)pose.collapse(b.stagger*.9f,b.wound);
         else if(b.strike>0)pose.punch(.46f-b.strike,1);
@@ -114,7 +116,7 @@ float* joints(int index,float seconds){
         else if(Life.wet&&index<12+Relay::StreetLife::Residents)pose.react(6);
         if(index>=12+Relay::StreetLife::Residents&&!b.down&&!b.stagger)pose.aim(1,0,b.flash*.6f);
     }
-    else if(index){Relay::State idle;idle.clock=seconds+index*1.47f;pose.update(idle);}else {pose.update(Player);
+    else if(index){Relay::State idle;idle.clock=seconds+index*1.47f;pose.update(idle,scale,persona);}else {pose.update(Player);
         if(Life.road.driving())pose.seatedDriver(Life.road.cars[Life.road.driver].steer);
         else if(Life.fist>0)pose.punch(.46f-Life.fist,Life.swings%2?1:-1);
         else if(Life.gun&&Life.gun!=5)pose.aim(Life.gun,Life.aimYaw,Life.aimTilt+Life.flash-Life.reload*.37f);if(Life.crouch&&!Player.seated)pose.kneel();}

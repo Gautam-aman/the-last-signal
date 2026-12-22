@@ -21,6 +21,18 @@ inline float root(float v){
 }
 inline float wrap(float a){while(a>Pi)a-=2*Pi;while(a<-Pi)a+=2*Pi;return a;}
 inline float ease(float t){t=limit(t,0,1);return t*t*(3-2*t);}
+inline float fmix(float a,float b,float t){return a+(b-a)*t;}
+// Step length in cm. Walking steps lengthen with speed more slowly than running
+// strides do. Phase advances by pi per step, so a stance foot that slides back
+// under the body by the distance travelled stays planted on the ground.
+inline float stepLength(float speed,float run){
+    const float v=limit(speed,0,900),walk=8.1f+4.89f*root(v),stride=35+.235f*v;
+    return fmix(walk,stride,limit(run,0,1));
+}
+inline float runBlend(float speed){return ease((speed-268)/90);}
+inline float advance(float phase,float distance,float speed,float run){
+    return wrap(phase+distance*Pi/stepLength(speed,run));
+}
 struct V
 {
     float x=0,y=0,z=0;
@@ -58,6 +70,9 @@ struct State
     float yaw=0,bikeYaw=0,look=0,pitch=.113f,climb=0,phase=0,clock=0,throttle=0,spin=0,lean=0;
     bool seated=false,air=false;
     float blocked=0;
+    // Gait smoothing for the body only: stride amount, walking tempo, run blend, lean
+    // into turns, lean with acceleration and the knee bend after a landing. Not saved.
+    float stride=0,tempo=0,sprint=0,bend=0,surge=0,land=0,flight=0;
     float remainder=0,manualLook=0;
     unsigned previous=0,pending=0;
     static constexpr float Step=1.f/120, Radius=30, BikeRadius=96;
@@ -179,9 +194,11 @@ struct State
             if(solid(next,BikeRadius))throttle=0;
             else{bike=next;spin=wrap(spin+Step*throttle/31);}
             feet=bike;yaw=bikeYaw;
+            stride=tempo=sprint=bend=surge=land=flight=0;
             return;
         }
         const V f=heading(look),input=(f*x+Up.cross(f)*y).unit();
+        const float heading0=yaw,pace0=speed();
         if(x||y)yaw=wrap(yaw+limit(wrap(atan2f(input.y,input.x)-yaw),-Step*10,Step*10));
         if((pressed&Climb) && ledge(finish,lip)){
             start=feet;velocity={};climb=.001f;
@@ -196,7 +213,9 @@ struct State
         if(clear(next)||(!clear(feet)&&!solid(next,Radius)))feet=next;else velocity.x=0;
         next=feet;next.y+=velocity.y*Step;
         if(clear(next)||(!clear(feet)&&!solid(next,Radius)))feet=next;else velocity.y=0;
-        phase=wrap(phase+(feet-old).length()/(keys&Run?47.f:23.f));
+        const float pace=speed();
+        gait(pace,wrap(yaw-heading0)/Step,(pace-pace0)/Step,Step);
+        if(!air)phase=advance(phase,(feet-old).length(),tempo,sprint);
         float floorZ=0;
         const auto& plan=town();
         const Cell& cell=plan.around(feet);
@@ -204,10 +223,25 @@ struct State
             const auto& b=plan.lots[cell.refs[i]];
             if(b.ledge && b.height<=feet.z+.05f && b.near(feet,Radius))floorZ=high(floorZ,b.height);
         }
+        const bool flying=air;
+        const float fall=velocity.z;
         velocity.z-=1450*Step;
         feet.z+=velocity.z*Step;
         air=feet.z>floorZ;
         if(!air){feet.z=floorZ;velocity.z=0;}
+        land=high(0,land-Step*3.4f);
+        if(flying&&!air)land=limit(-fall/620,0,1);
+        flight=air?flight+Step:0;
+    }
+    // Ease the gait toward the current speed. Tempo and run blend hold while the body
+    // comes to rest, so the stride keeps its length and the feet settle in place.
+    void gait(float pace,float turnRate,float accel,float dt){
+        const float target=limit(pace/45,0,1);
+        stride+=(target-stride)*low(1,dt*(target>stride?10.f:4.6f));
+        if(pace>5){tempo+=(pace-tempo)*low(1,dt*8);sprint+=(runBlend(pace)-sprint)*low(1,dt*6);}
+        const float into=limit(turnRate*pace/981*(.12f+.25f*sprint),-.2f,.2f);
+        bend+=(into-bend)*low(1,dt*7);
+        surge+=(limit(accel/2450*.09f,-.06f,.09f)-surge)*low(1,dt*5);
     }
     void roomSpawn(){
         feet=RoomBase+V{0,300,0};yaw=look=-Pi*.5f;pitch=.125f;velocity={};
@@ -257,13 +291,17 @@ struct State
             const V f=heading(look);
             const V v=(f*(float(bool(keys&Forward))-float(bool(keys&Back)))+Up.cross(f)*(float(bool(keys&Right))-float(bool(keys&Left)))).unit();
             const V old=feet;
+            const float heading0=yaw,pace0=speed();
             if(v.length()>0)yaw=atan2f(v.y,v.x);
             for(int i=0;i<6;i++){
                 const V step=v*(dt*(keys&Run?64.f:41.f));
                 if(roomClear(feet+V{step.x,0,0},Radius))feet.x+=step.x;
                 if(roomClear(feet+V{0,step.y,0},Radius))feet.y+=step.y;
             }
-            velocity=(feet-old)*(1/high(dt,.001f));phase=wrap(phase+(feet-old).length()/23);
+            velocity=(feet-old)*(1/high(dt,.001f));
+            const float pace=speed(),gap=high(dt,.001f);
+            gait(pace,wrap(yaw-heading0)/gap,(pace-pace0)/gap,dt);
+            phase=advance(phase,(feet-old).length(),tempo,sprint);
             return;
         }
         if(pressed&MapKey){
@@ -316,8 +354,9 @@ struct State
         // Cushion the camera above the hips. Very small gait displacements
         // leave aiming steady while keeping the weight of a running step.
         if(!seated&&!air&&climb<=0){
-            aim.z+=motion*1.18f*sinf(phase*2.f);
-            aim=aim+Up.cross(heading(look))*(motion*1.65f*cosf(phase));
+            // Lowest just after each heel strike, shifted over the stance foot.
+            aim.z+=motion*1.18f*cosf(phase*2.f);
+            aim=aim-Up.cross(heading(look))*(motion*1.65f*cosf(phase));
         }
         for(float s=8;s<=reach;s+=4){
             const V q=aim+dir*s;

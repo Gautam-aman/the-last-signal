@@ -15,6 +15,12 @@ struct StreetLife {
         int route=0,task=1,mood=0,reaction=0,visits=0;
         V station{};
         float lag=0,strike=0;
+        float gait=0,tempo=0,trot=0; // stride amount, walking tempo and run blend for the body
+        void smooth(float dt){
+            const float target=limit(pace/45,0,1);
+            gait+=(target-gait)*low(1,dt*(target>gait?10.f:4.6f));
+            if(pace>5){tempo+=(pace-tempo)*low(1,dt*8);trot+=(runBlend(pace)-trot)*low(1,dt*6);}
+        }
     } person[Max];
     Traffic road;
     // Cash, vehicle deeds, weapons, ammunition, armour, wardrobe and jobs.
@@ -231,6 +237,7 @@ struct StreetLife {
                 b.lag+=dt;if(b.lag<1.15f)continue;
                 dt=b.lag;b.lag=0;
             }else {b.lag=0;awake++;}
+            b.smooth(dt);
             if(b.stagger>0){b.stagger=decay(b.stagger,dt);continue;}
             if(b.down){
                 b.down=decay(b.down,dt);
@@ -282,7 +289,7 @@ struct StreetLife {
                 V step=next-b.p;
                 b.pace=step.length()/high(dt,.001f);
                 if(b.pace>0)b.yaw=wrap(b.yaw+limit(wrap(face(step)-b.yaw),-dt*6,dt*6));
-                b.p=next;b.phase=wrap(b.phase+step.length()/(b.fear?38:22.5f));
+                b.p=next;b.phase=advance(b.phase,step.length(),b.tempo,b.trot);
             }else{b.dir*=-1;b.pace=0;}
         }
         if(!hello||nearby<0)greeting=-1;
@@ -305,6 +312,7 @@ struct StreetLife {
         dispatch=decay(dispatch,dt);
         for(int i=Residents;i<Max;i++){
             Body& b=person[i];
+            b.smooth(dt);
             if(i-Residents>=stars()){b.present=false;continue;}
             if(b.stagger>0){b.stagger=decay(b.stagger,dt);continue;}
             if(b.down){
@@ -334,7 +342,7 @@ struct StreetLife {
                     bool blocked=false;
                     for(int k=Residents;k<Max;k++)if(k!=i&&person[k].present&&(next-person[k].p).length()<70)blocked=true;
                     if(blocked)continue;
-                    b.p=next;b.phase=wrap(b.phase+move.length()/36);b.pace=move.length()/high(.001f,dt);break;
+                    b.pace=move.length()/high(.001f,dt);b.p=next;b.phase=advance(b.phase,move.length(),b.tempo,b.trot);break;
                 }
             }
             if(eyes&&range<1510&&!b.cool){

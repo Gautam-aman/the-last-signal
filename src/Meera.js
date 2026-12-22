@@ -15,6 +15,8 @@ function distant(g,name){
 }
 export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
  const role=who<0?-1:[0,1,2,3,4,5,0,3,4,5,0,3,0,5,4,1][who];
+ // Gait persona for the core: Meera, women, men, the elder and officers walk differently.
+ const persona=who<0?0:officer?4:who===3?3:role===0||role===4?1:2;
  const bytes=models[role+1],dv=new DataView(bytes.buffer);
  let k=0;
  function u32(){const v=dv.getUint32(k,true);k+=4;return v}
@@ -230,7 +232,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
       mesh.geometry=far&&simple?simple:g;
    }
    for(const veil of veils)veil.visible=distance<1500;
-   wasm.joints(poseId,time);
+   wasm.joints(poseId,time,Math.abs(group.scale.z),persona);
    for(let i=0;i<17;i++)joints[i].matrixWorld.fromArray(data,16*i);
    const state=life(performance.now()*.001,near&&look?aim(look):null,talking,near?1:0,mouth);
    if(near)turnHead(state.headYaw,state.headPitch);

@@ -89,8 +89,9 @@ bool react(Body& b,State& s,float dt,float dist){
     }else if(b.reaction==Resist){
         if(s.seated||dist>820||b.fear<2){b.reaction=Flee;return false;}
         if(dist>105){
-            V next=b.p+heading(b.yaw)*low(dist-85,235*dt);
-            if(free(next)&&!road.occupied(next,26)){b.p=next;b.pace=235;b.phase=wrap(b.phase+dt*8);}
+            const float reach=low(dist-85,235*dt);
+            V next=b.p+heading(b.yaw)*reach;
+            if(free(next)&&!road.occupied(next,26)){b.p=next;b.pace=235;b.phase=advance(b.phase,reach,b.tempo,b.trot);}
         }else if(!b.cool&&clearRay(b.p+Up*110,s.feet+Up*110)){
             b.strike=.46f;b.cool=1.7f;health=int(high(0,health-6));hurt=.4f;
             if(!health){arrest=2.8f;holster();}
