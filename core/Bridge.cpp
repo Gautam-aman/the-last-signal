@@ -6,6 +6,7 @@
 #include "StreetLife.h"
 static Relay::State Player;
 static Relay::StreetLife Life;
+static Relay::Performer Stage;
 static float buffer[20000*17];
 static int count=0;
 static void add(void*,const Relay::Part& p){
@@ -98,11 +99,17 @@ float* atlas(){
     }
     return buffer;
 }
+// At the controls of vehicle i: astride a scooter, otherwise at the wheel.
+static void drive(Relay::MeeraPose& pose,const Relay::Traffic::Car& car){
+    if(car.model==7)pose.apply(Relay::Rider::riding(Relay::Scooter,Relay::Traffic::scooter(car,Player.clock)));
+    else pose.seatedDriver(car.steer);
+}
 // Scale and persona come from the renderer so strides match each body's size.
 float* joints(int index,float seconds,float scale,int persona){
-    static float matrices[Relay::SkinJoints*16+4];
+    static float matrices[Relay::SkinJoints*16+5];
     Relay::MeeraPose pose;
     if(index==101){pose.seatedDriver(0);}
+    else if(index>=200&&index<200+Relay::Traffic::Count)drive(pose,Life.road.cars[index-200]);
     else if(index>=12&&index<12+Relay::StreetLife::Max){
         Relay::State walker;
         const auto& b=Life.person[index-12];
@@ -116,16 +123,20 @@ float* joints(int index,float seconds,float scale,int persona){
         else if(Life.wet&&index<12+Relay::StreetLife::Residents)pose.react(6);
         if(index>=12+Relay::StreetLife::Residents&&!b.down&&!b.stagger)pose.aim(1,0,b.flash*.6f);
     }
-    else if(index){Relay::State idle;idle.clock=seconds+index*1.47f;pose.update(idle,scale,persona);}else {pose.update(Player);
-        if(Life.road.driving())pose.seatedDriver(Life.road.cars[Life.road.driver].steer);
+    else if(index){Relay::State idle;idle.clock=seconds+index*1.47f;pose.update(idle,scale,persona);}else {
+        pose.visible=Relay::MeeraPose::shown(Player);
+        if(Life.road.driving())drive(pose,Life.road.cars[Life.road.driver]);
+        else pose.apply(Stage.perform(Player));
+        // Both hands are taken while driving, climbing and getting on or off the bike.
+        if(Life.road.driving()||Player.busy()||Player.climb>0){}
         else if(Life.fist>0)pose.punch(.46f-Life.fist,Life.swings%2?1:-1);
-        else if(Life.gun&&Life.gun!=5)pose.aim(Life.gun,Life.aimYaw,Life.aimTilt+Life.flash-Life.reload*.37f);if(Life.crouch&&!Player.seated)pose.kneel();}
+        else if(Life.gun&&Life.gun!=5)pose.aim(Life.gun,Life.aimYaw,Life.aimTilt+Life.flash-Life.reload*.37f);if(Life.crouch&&!Player.seated&&!Player.busy()&&!Player.climb)pose.kneel();}
     float* v=matrices;
     for(const auto& b:pose.bone){
         const Relay::V cols[]={b.axes.x,b.axes.y,b.axes.z,b.offset};
         for(int i=0;i<4;i++){*v++=cols[i].x;*v++=cols[i].y;*v++=cols[i].z;*v++=i==3?1:0;}
     }
-    *v++=pose.visible?1:0;*v++=pose.focus.x;*v++=pose.focus.y;*v=pose.focus.z;
+    *v++=pose.visible?1:0;*v++=pose.focus.x;*v++=pose.focus.y;*v++=pose.focus.z;*v=pose.grip;
     return matrices;
 }
 float lensRange(float height,float x,float y,float z,float distance){
@@ -165,7 +176,7 @@ float* traffic(){
     values[7]=road.rumble;
     for(int i=0;i<Relay::Traffic::Count;i++){
         auto& c=road.cars[i];float* f=values+8+12*i;
-        f[0]=c.p.x;f[1]=c.p.y;f[2]=c.yaw;f[3]=c.speed;f[4]=c.steer;f[5]=c.spin;
+        f[0]=c.p.x;f[1]=c.p.y;f[2]=c.yaw;f[3]=c.speed;f[4]=c.model==7?c.bar:c.steer;f[5]=c.spin;
         f[6]=c.roll;f[7]=c.nod;f[8]=c.braking;f[9]=c.automatic;f[10]=c.requested;f[11]=c.model;values[8+12*Relay::Traffic::Count+i]=c.damage;
     }
     return values;
@@ -181,7 +192,7 @@ int update(float t,unsigned keys,float u,float v,int cmd,float ax,float ay){
     return count;
 }
 float* statusData(){
-    static float values[103];
+    static float values[106];
     const auto view=Life.view(Player);
     values[0]=view.eye.x;values[1]=view.eye.y;values[2]=view.eye.z;
     values[3]=view.aim.x;values[4]=view.aim.y;values[5]=view.aim.z;
@@ -215,6 +226,9 @@ float* statusData(){
     values[81]=f.page;values[82]=f.charge;values[83]=f.awake;values[84]=f.slipped;
     values[85]=f.steady;values[86]=f.fixedScene();values[87]=f.scene==Relay::SceneId::Selector;
     values[88]=f.markerHeight();values[89]=f.sideOpen(1);values[90]=f.sideOpen(2);values[91]=f.regionKey();values[92]=f.cutaway();values[93]=Player.bikeYaw;values[94]=Player.phase;values[95]=Player.lean;
+    // The motorbike's lean, handlebar angle and side stand (1 down, parked).
+    const bool parked=Life.road.driving();
+    values[103]=parked?-.15f:Player.tilt();values[104]=parked?0:Player.bar*Player.upright();values[105]=parked?1:1-Player.upright();
     values[97]=Life.road.driver;values[98]=Player.throttle;values[99]=Life.road.impacts;
     values[100]=Life.road.driving()?Life.road.cars[Life.road.driver].model:0;
     values[101]=Life.road.nearby>=0?Life.road.cars[Life.road.nearby].model:0;

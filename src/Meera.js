@@ -92,7 +92,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
          }
          g.morphAttributes.position.push(new T.BufferAttribute(jaw,3));morph.jaw=g.morphAttributes.position.length-1;
       }
-      if(who<0&&name==='Skin'){
+      if(name==='Skin'){
         // Curl fingertips back toward the palm about the knuckles in bind space.
         const curl=new Float32Array(n*3);
         for(let j=0;j<n;j++){
@@ -202,7 +202,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
      strays=flyaways(g,frame,who<0?260:80,poseId,who<0?0x2a1d14:0x1f1812);group.add(strays);
    }
  }
- const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+4);
+ const data=new Float32Array(wasm.memory.buffer,wasm.joints(),17*16+5);
  // Look targets are resolved in the head's bind frame; the head carries part of
  // a turn about the neck and the eyes take the rest.
  const head=new T.Matrix4(),inverse=new T.Matrix4(),local=new T.Vector3(),want=[0,0];
@@ -242,18 +242,18 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    const verge=near?Math.atan(frame.eyes[0].center.y/Math.max(35,focus)):0;
    if(near)gaze.value.set(state.eyeYaw-verge,state.eyePitch,state.eyeYaw+verge,state.eyePitch);else gaze.value.set(0,0,0,0);
  }
- if(who>=0)return {group,idle(time,distance=0,mouth=0,look=null,talking=false){
+ if(who>=0)return {group,idle(time,distance=0,mouth=0,look=null,talking=false,pose=poseId){
    const far=distance>820,near=distance<1700;
    for(const {mesh,g,simple} of lod){
       mesh.visible=!far||!!simple;
       mesh.geometry=far&&simple?simple:g;
    }
    for(const veil of veils)veil.visible=distance<1500;
-   wasm.joints(poseId,time,Math.abs(group.scale.z),persona);
+   wasm.joints(pose,time,Math.abs(group.scale.z),persona);
    for(let i=0;i<17;i++)joints[i].matrixWorld.fromArray(data,16*i);
    const state=life(performance.now()*.001,near&&look?aim(look):null,talking,near?1:0,mouth);
    if(near)turnHead(state.headYaw,state.headPitch);
-   animateFace(state,near,mouth);
+   animateFace(state,near,mouth,data[276]);
    if(strays){strays.visible=distance<330;strays.matrix.copy(joints[2].matrixWorld);strays.material.uniforms.fade.value=1-T.MathUtils.smoothstep(distance,190,330)}
  }};
  let portrait=false,azimuth=0,dist=55,tilt=.045;
@@ -275,7 +275,8 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
     }
     // In the close-up, Meera meets the lens when it is in front of her.
     const state=life(performance.now()*.001,portrait?aim(camera.position):null,portrait,0);
-    animateFace(state,true,0,Math.min(1,fist*14,(.46-fist)*18));
+    // Fingers close for a punch, and round handlebar grips.
+    animateFace(state,true,0,Math.max(data[276],Math.min(1,fist*14,(.46-fist)*18)));
     if(strays){
       const d=camera.position.distanceTo(group.position)-60;
       strays.visible=group.visible&&d<330;strays.matrix.copy(joints[2].matrixWorld);strays.material.uniforms.fade.value=1-T.MathUtils.smoothstep(d,190,330);

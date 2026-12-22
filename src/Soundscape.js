@@ -73,6 +73,6 @@ export function ambience(ctx){
     voice.frequency.setTargetAtTime([1,205,364,265,195,155,310,340,122,168][kind]*rpm,t,.045);
     resonance.frequency.setTargetAtTime(420+rpm*[0,580,1260,890,470,410,810,960,275,320][kind],t,.085);
     motor.frequency.setTargetAtTime(kind?[0,69,111,93,63,52,84,99,38,47][kind]*rpm+13:car?29+(a[7]/(1+gear*.58))*.062:22+rev*41+2*Math.sin(t*9),t,.13);
-    engine.gain.setTargetAtTime(a[10]&&!a[25]?.038+rev*.056:0,t,.13);
+    engine.gain.setTargetAtTime(a[10]&&!a[25]&&(a[97]>=0||a[105]<.4)?.038+rev*.056:0,t,.13);
  }};
 }

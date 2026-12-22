@@ -50,6 +50,10 @@ function loft(stations){
  const g=new T.BufferGeometry();g.setIndex(idx);
  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
+// The front end turns about the steering stem, and the side stand folds back. The
+// stem, grips, pegs and seat must agree with Motorbike in core/Riding.h.
+const stem=V(51,0,67.5),rake=V(-.38,0,.925).normalize();
+const standDown=V(10,21,-24.9),standUp=V(-32,2.5,-3).normalize();
 export function cruiser(scene){
  const chrome=finish(0xdddcd2,.17,.96,{envMapIntensity:1.45});
  const rim=finish(0x958e7b,.35,.81),rubber=finish(0x232324,.75,0);
@@ -60,9 +64,9 @@ export function cruiser(scene){
  const red=finish(0x8a110b,.21,.24,{emissive:0x771305,clearcoat:1});
  const amber=finish(0xe98122,.27,.1,{emissive:0x482108});
  const glass=finish(0xffecd0,.21,.35,{emissive:0xffda98});
- const root=new T.LOD(),wheels=[];
+ const root=new T.LOD(),wheels=[],forks=[],stands=[];
  for(const detail of [true,false]){
-   const {box,pipe,cable,add,group}=kit(),n=detail?44:18;
+   const {box,pipe,cable,add,group}=kit(),head=kit(),n=detail?44:18;
    const ring=(m,x,y,z,r,t,seg=n)=>add(m,new T.TorusGeometry(r,t,detail?12:7,seg).rotateX(Math.PI/2),x,y,z);
    ring(rubber,0,0,0,25.9,5.17,n*2);
    for(const side of [-1,1]){
@@ -90,10 +94,10 @@ export function cruiser(scene){
      const x=pos.getX(i),y=pos.getY(i),r=Math.hypot(x,y);
      pos.setXYZ(i,x*(34+(r-33.65)*.26)/r,y*(34+(r-33.65)*.26)/r,pos.getZ(i));
     }
-    fender.computeVertexNormals();add(enamel,fender.rotateZ(k>0?.31:-.23).rotateX(Math.PI/2),k*66,0,31.6);
+    fender.computeVertexNormals();(k>0?head.add:add)(enamel,fender.rotateZ(k>0?.31:-.23).rotateX(Math.PI/2),k*66,0,31.6);
     const y=k*9;
-    pipe(frame,[66,y,31],[53,y,63],3.25);pipe(chrome,[54,y,59],[36,y,104],2.2);
-    pipe(chrome,[66,y,31],[82,y,62],.73);pipe(chrome,[66,y,31],[48,y,59],.73);
+    head.pipe(frame,[66,y,31],[53,y,63],3.25);head.pipe(chrome,[54,y,59],[36,y,104],2.2);
+    head.pipe(chrome,[66,y,31],[82,y,62],.73);head.pipe(chrome,[66,y,31],[48,y,59],.73);
     pipe(frame,[-66,y,31],[-4,y,39],2.45);
     pipe(chrome,[-66,y,31],[-48,y,72],2.52);
     if(detail){
@@ -106,13 +110,13 @@ export function cruiser(scene){
     }
     pipe(frame,[-68,y,69],[34,y,72],2.52);
     cable(frame,[[35,y,83],[30,y,49],[12,y,25],[-23,y,27],[-45,y,70]],2.35);
-    cable(chrome,[[34,0,104],[37,k*13,107],[32,k*24,109],[29,k*37,109]],1.45);
-    pipe(rubber,[32,k*24,109],[29,k*37,109],2.2);
-    pipe(chrome,[31,k*22,110],[35,k*36,108],.83);
-    cable(chrome,[[32,k*21,110],[33,k*23,120],[33,k*31,126]],.72);
-    add(frame,new T.SphereGeometry(1,16,10).scale(1.95,6.4,5.55),33,31*k,126);
-    pipe(chrome,[31.7,k*31,126],[30.98,k*31,126],5.26,22);
-    if(detail)for(let j=0;j<2;j++)cable(rubber,[[32,k*(21+j),109],[48,k*(21+j),99],[45,k*10,75],[24,k*12,53+j]],.36);
+    head.cable(chrome,[[34,0,104],[37,k*13,107],[32,k*24,109],[29,k*37,109]],1.45);
+    head.pipe(rubber,[32,k*24,109],[29,k*37,109],2.2);
+    head.pipe(chrome,[36.5,k*22,110],[38.5,k*36,107],.83);head.pipe(chrome,[33,k*21.5,109.4],[36.5,k*22,110],.83);
+    head.cable(chrome,[[32,k*21,110],[33,k*23,120],[33,k*31,126]],.72);
+    head.add(frame,new T.SphereGeometry(1,16,10).scale(1.95,6.4,5.55),33,31*k,126);
+    head.pipe(chrome,[31.7,k*31,126],[30.98,k*31,126],5.26,22);
+    if(detail)for(let j=0;j<2;j++)head.cable(rubber,[[32,k*(21+j),109],[48,k*(21+j),99],[45,k*10,75],[24,k*12,53+j]],.36);
     pipe(frame,[-80,0,63],[-80,k*18,63],1.23);
     pipe(chrome,[-77,k*18,63],[-82,k*18,63],3.42,16);
     pipe(amber,[-82,k*18,63],[-84,k*18,63],3,16);
@@ -138,23 +142,31 @@ export function cruiser(scene){
    pipe(chrome,[-4,-18,41],[-4,18,41],11,28);
    pipe(frame,[-4,-18.4,41],[-4,18.4,41],7.5,28);
    pipe(chrome,[-4,-19,41],[-4,19,41],5.6,28);
-   cable(chrome,[[16,12,60],[25,16,52],[25,18,34],[14,18,26],[-12,18,26],[-37,18,28]],2.7);
-   pipe(chrome,[-22,18,26],[-87,18,36],3,24,5.5);
-   pipe(tread,[-86.8,18,36],[-88,18,36.25],4.32,24);
-   pipe(chrome,[44,0,93],[57,0,93],11.3,n);pipe(glass,[57,0,93],[58,0,93],10,n);
-   pipe(frame,[36,0,101],[36,0,109],6,20);pipe(chrome,[36,0,109],[36,0,110],6,20);
+   // Exhaust on the right, clear of the side stand and the rider's resting foot.
+   cable(chrome,[[16,-12,60],[25,-16,52],[25,-18,34],[14,-18,26],[-12,-18,26],[-37,-18,28]],2.7);
+   pipe(chrome,[-22,-18,26],[-87,-18,36],3,24,5.5);
+   pipe(tread,[-86.8,-18,36],[-88,-18,36.25],4.32,24);
+   head.pipe(chrome,[44,0,93],[57,0,93],11.3,n);head.pipe(glass,[57,0,93],[58,0,93],10,n);
+   head.pipe(frame,[36,0,101],[36,0,109],6,20);head.pipe(chrome,[36,0,109],[36,0,110],6,20);
    box(frame,[-93,0,55],[3,22,14],1.2,[0,-.24,0]);
    box(red,[-91,0,65],[7,16,6],2);
    box(rim,[-95,0,55],[1,20,11],.5,[0,-.24,0]);
    for(let i=0;i<6;i++)box(tread,[-95.7,-7.2+i*2.9,55],[.5,1.22,5],0,[0,-.24,0]);
-   const model=group();model.add(wheel,front);root.addLevel(model,detail?0:1390,.12);
+   const model=group(),fork=new T.Group(),front0=head.group();
+   front0.add(front);front0.position.copy(stem).negate();fork.position.copy(stem);fork.add(front0);forks.push(fork);
+   head.pipe(frame,[0,0,0],standDown.toArray(),1.15,8);head.pipe(frame,standDown.toArray(),[14,23,-25],1.9,8);
+   const stand=head.group();stand.position.set(-2,13,30);stands.push(stand);
+   model.add(wheel,fork,stand);root.addLevel(model,detail?0:1390,.12);
  }
  scene.add(root);
  let lastX,lastY;
+ const folded=new T.Quaternion().setFromUnitVectors(standDown.clone().normalize(),standUp),out=new T.Quaternion();
  return a=>{
    const x=a[19],y=-a[20],r=-a[93];
    root.visible=!a[79]&&Math.hypot(a[0]-x,-a[1]-y)<12500;
-   root.rotation.order='ZXY';root.rotation.set(a[10]&&a[97]<0?a[95]*.25:0,0,r,'ZXY');root.position.set(x,y,0);
+   root.rotation.order='ZXY';root.rotation.set(a[103],0,r,'ZXY');root.position.set(x,y,0);
+   for(const fork of forks)fork.quaternion.setFromAxisAngle(rake,-a[104]);
+   for(const stand of stands)stand.quaternion.slerpQuaternions(folded,out,a[105]);
    const roll=((x-lastX)*Math.cos(r)+(y-lastY)*Math.sin(r))/31.6;
    if(Math.abs(roll)<6)for(const w of wheels)w.rotation.y+=roll;
    lastX=x;lastY=y;

@@ -1,6 +1,6 @@
 // Original right-hand drive compact saloon and family estate. +X points toward the bonnet.
 import {passenger} from './Jobs.js';
-import {utility,wreck} from './Utility.js';
+import {utility,wreck,scooterFront,scooterStem} from './Utility.js';
 import * as T from 'three';
 import {kit,finish,V} from './Metalwork.js';
 import {sportsBody,sportWheel} from './GrandTour.js';
@@ -140,6 +140,7 @@ function plate(i){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  return new T.Mesh(new T.PlaneGeometry(50,11).rotateX(Math.PI/2).rotateZ(-Math.PI/2),new T.MeshStandardMaterial({map}));
 }
+const rake=new T.Vector3(-.3,0,.954).normalize();
 export function automobiles(wasm,scene,hero){
  const buffer=new Float32Array(wasm.memory.buffer,wasm.traffic(),8+13*44);
  const models=[false,true].map(wagon=>[paintedShell(wagon,false),paintedShell(wagon,true)]);
@@ -177,9 +178,15 @@ export function automobiles(wasm,scene,hero){
      const pivot=new T.Group(),wheel=rims[1].clone();pivot.add(wheel);pivot.position.set(x,y,kind?34:32);if(kind===4)pivot.position.x*=.84;
      if(kind===5)pivot.scale.setScalar(1.13);
      if(kind===6||kind===7){pivot.scale.set(.78,.6,.78);pivot.position.set(x>0?80:-79,x>0||kind===7?0:y*.69,25);}
-     root.add(pivot);axles.push({pivot,wheel});
+     (kind===7?body:root).add(pivot);axles.push({pivot,wheel});
    }
    const shade=new T.Mesh(new T.PlaneGeometry(593,283),shadow);shade.position.z=1.4;root.add(shade);
+   let fork=null;
+   if(kind===7){
+     shade.scale.set(.44,.3,1);
+     const front=scooterFront();front.position.fromArray(scooterStem).negate();
+     fork=new T.Group();fork.position.fromArray(scooterStem);fork.add(front);body.add(fork);
+   }
    const signals=[];
    if(i>=38&&i<=41){
      for(const j of [-1,1]){
@@ -187,7 +194,7 @@ export function automobiles(wasm,scene,hero){
        body.add(light);light.position.set(-21,25*j,157);signals.push(light);
      }
    }
-   return {root,body,layers,axles,tag,kind,rims,signals};
+   return {root,body,layers,axles,tag,kind,rims,signals,fork};
  }
  const riders=new Map();
  const raceBook=new Uint32Array(wasm.memory.buffer,wasm.wallet(),32);
@@ -218,11 +225,12 @@ export function automobiles(wasm,scene,hero){
        const pool=garage[i]??=[];
        units[i]=pool[kind]??=build(i,kind);
      }
-     const {root,body,layers,axles,tag,rims}=units[i];
+     const {root,body,layers,axles,tag,rims,fork}=units[i];
      units[i].signals.forEach((m,j)=>m.visible=(Math.floor(a[14]*7)%2===j));
      root.visible=true;root.position.set(x,y,0);root.rotation.z=yaw;
      const detail=+(distance<(document.body.dataset.renderer==="cpu"?900:2500));
-     body.rotation.set(-buffer[o+6],buffer[o+7],0);
+     body.rotation.set(-buffer[o+6],kind===7?0:buffer[o+7],0);
+     if(fork)fork.quaternion.setFromAxisAngle(rake,-buffer[o+4]);
      tag.visible=!!detail&&kind<6;
      if(kind===9){root.position.z=-28+5*Math.sin(a[14]*2);body.rotation.x+=.035*Math.sin(a[14]*1.8)}
      const damage=buffer[8+12*buffer[5]+i];wreck(units[i],damage,a[14]);
@@ -237,7 +245,7 @@ export function automobiles(wasm,scene,hero){
      if(buffer[0]===i)driver=hero.group;
      else if((buffer[o+9]||i>=38)&&distance<1760&&used<4){
         const local=drivers[used++]??=character(wasm,scene,[1,4,0,5][i%4],101);
-        driver=local.group;driver.visible=true;local.idle(a[14],distance);
+        driver=local.group;driver.visible=true;local.idle(a[14],distance,0,null,false,200+i);
      }
      const fare=buffer[0]===i&&passenger(raceBook,kind);
      if(fare){
@@ -248,7 +256,7 @@ export function automobiles(wasm,scene,hero){
        g.position.set(x+forward*Math.cos(yaw)-side*Math.sin(yaw),y+forward*Math.sin(yaw)+side*Math.cos(yaw),kind===6?24:kind===5?16:kind>0&&kind<4?-19:0);
        g.rotation.z=yaw;
      }
-     if(driver){driver.position.set(x+(kind===8?120:0)*Math.cos(yaw)+(kind>=6?0:36)*Math.sin(yaw),y+(kind===8?120:0)*Math.sin(yaw)-(kind>=6?0:36)*Math.cos(yaw),kind>=6?[20,23,42,10][kind-6]:kind?(kind===1?-17:-23):i%2?5:0);driver.rotation.z=yaw;}
+     if(driver){driver.position.set(x+(kind===8?120:0)*Math.cos(yaw)+(kind>=6?0:36)*Math.sin(yaw),y+(kind===8?120:0)*Math.sin(yaw)-(kind>=6?0:36)*Math.cos(yaw),kind>=6?[20,0,42,10][kind-6]:kind?(kind===1?-17:-23):i%2?5:0);driver.rotation.z=yaw;}
    }
    far.instanceMatrix.needsUpdate=true;far.visible=far.count>0;
    for(let i=used;i<drivers.length;i++)drivers[i].group.visible=false;

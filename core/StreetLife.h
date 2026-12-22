@@ -92,7 +92,7 @@ struct StreetLife {
         }
     }
     bool canArm(const State& s)const{
-        return !s.seated&&!s.climb&&!s.air&&!s.mapOpen&&!s.mission.inside()&&s.mission.screen==Screen::Street&&meeting<0&&!arrest;
+        return !s.seated&&!s.busy()&&!s.climb&&!s.air&&!s.mapOpen&&!s.mission.inside()&&s.mission.screen==Screen::Street&&meeting<0&&!arrest;
     }
     View view(const State& s)const{
         if(meeting>=0){

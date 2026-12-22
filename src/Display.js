@@ -219,7 +219,7 @@ controls.push([['WASD','Move'],['Shift','Run'],['R','Back to stairs']]);
 controls.push([['Click','Fire'],['Right drag','Look'],['R','Reload'],['Z','Switch'],['X','Holster']]);
 controls.push([['W / S','Drive / reverse'],['A / D','Steer'],['Space','Brake'],['Shift','Horn'],['E','Exit']]);
 const prompts=['','<b>Space</b> Climb ledge','<b>E</b> Get off','', 'Climbing…','Brake or find more space','<b>E</b> Ride motorbike','<b>E</b> Drive car','<b>E</b> Exit car','Stop and find a clear door','<b>E</b> Hail car','Car stopping · approach a door','<b>U</b> Punch'];
-const stats=new Float32Array(wasm.memory.buffer,wasm.statusData(),103);
+const stats=new Float32Array(wasm.memory.buffer,wasm.statusData(),106);
 const townUI=sandbox(wasm,stats,scene,hero,()=>{mask=taps=dx=dy=0;drag=false});
 const streetGame=streetLife(wasm,scene,hero,surface,camera,stats,()=>{mask=taps=dx=dy=0;drag=false});
 const life=streetGame.s;
@@ -350,6 +350,7 @@ function render(now){
  }
  if(a[6]===7&&fleet.buffer[1]>=0&&fleet.buffer[8+12*fleet.buffer[1]+9])$('prompt').innerHTML='<b>E</b> Board　<b>Shift E</b> Pull driver out';
  if(kind===9&&a[6]===8)$('prompt').innerHTML='<b>E</b> Disembark at Fish landing';
+ if(kind===7&&a[6]===8)$('prompt').innerHTML='<b>E</b> Get off';
  if(kind&&kind<4&&a[97]!==34&&a[6]===8)$('prompt').innerHTML=a[7]<2?'<b>E</b> Exit &nbsp; <b>C</b> Change supercar':prompts[8];
  if(mode!==(a[79]?2:a[97]>=0?4:life[0]?3:a[10])){
  mode=a[79]?2:a[97]>=0?4:life[0]?3:a[10];$('keys').innerHTML=controls[mode].map(([k,h])=>'<span><b>'+k+'</b>'+h+'</span>').join('')+(mode===3?'':'<span id="view"><b>↔</b> Look</span>');}

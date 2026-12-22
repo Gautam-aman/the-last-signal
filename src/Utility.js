@@ -26,6 +26,15 @@ export function utility(n,hi,tail){
    if(hi)for(let i=0;i<13;i++)box(steel,[-210+i*20,0,200],[4,197,76]);
  }else{
    const auto=n===6;
+   if(!auto){
+     // A scooter to sit on: these match Scooter in core/Riding.h.
+     box(paint,[-44,0,46],[116,43,34],r);box(paint,[-52,0,62],[88,34,8],r&&3);
+     box(black,[-36,0,73],[94,32,14],r&&6);
+     box(paint,[41,0,29],[62,35,7],r&&3);box(black,[41,0,33.4],[52,30,2.2],r&&1);
+     box(paint,[71,0,72],[10,46,78],r&&4,[0,-.2,0]);box(steel,[-86,0,82],[30,26,2.4],r&&1);
+     for(let s of [-1,1])box(tail,[-101,s*13,52],[5,8,9],r&&2);
+     return group();
+   }
    box(paint,[-34,0,47],[auto?201:135,auto?135:47,36],r);
    box(black,[-41,0,73],[auto?134:95,auto?96:48,21],9);
    box(paint,[70,0,78],[25,auto?125:50,74],r,[0,-.17,0]);
@@ -39,6 +48,17 @@ export function utility(n,hi,tail){
  }
  for(let s of [-1,1])box(tail,[-[135,102,230,236][n-6],s*[46,14,72,45][n-6],66],[9,15,10],2);
  return group()
+}
+// The part of the scooter that turns with its front wheel.
+export const scooterStem=[62,0,66];
+export function scooterFront(){
+ const {box,pipe,cable,group}=kit(),paint=finish(0x327e79,.34,.22);
+ pipe(steel,[78,0,24],[50,0,106],2.6);box(paint,[80,0,51],[44,15,7],3,[0,.12,0]);
+ cable(steel,[[50,0,106],[49,9,111],[45.4,20,113],[44.4,35,113]],1.25);cable(steel,[[50,0,106],[49,-9,111],[45.4,-20,113],[44.4,-35,113]],1.25);
+ for(let s of [-1,1]){pipe(black,[45.4,s*19,113],[44.4,s*36,113],2.2);pipe(steel,[50.5,s*20,113.6],[52,s*34,111],.7);
+  pipe(steel,[47,s*18,113],[45,s*25,128],.5);pipe(black,[45.6,s*25,130],[44.6,s*25,130],4.6,18);}
+ box(paint,[54,0,108],[15,17,15],5);pipe(cream,[60,0,107],[63,0,107],6.4,20);
+ return group();
 }
 const soot=finish(0x221d1b),fire=finish(0xf0791c,.6,0,{emissive:0xff4206,emissiveIntensity:3});
 export function wreck(u,damage,t){

@@ -1,5 +1,6 @@
 #pragma once
 #include "SignalMotion.h"
+#include "Riding.h"
 namespace Relay {
 struct Traffic {
     static constexpr int Parked=9, Count=44;
@@ -16,7 +17,14 @@ struct Traffic {
     };
     struct Car {
         V p{};
-        float yaw=0,speed=0,steer=0,spin=0,roll=0,nod=0;
+        float yaw=0,speed=0,steer=0,spin=0,roll=0,nod=0,bar=0;
+        // Cars roll out of a turn. A scooter leans in, turns its bars, and tips onto the
+        // rider's foot at rest. For the eye only.
+        float resting()const{return 1-ease((absf(speed)-25)/75);}
+        void lean(float turn,float dt){
+            roll+=(limit(turn*speed*-.00078f,-.42f,.42f)+.06f*resting()-roll)*low(1,dt*6);
+            bar+=(limit(steer*.55f,-.32f,.32f)-bar)*low(1,dt*6);
+        }
         float damage=0,lag=0;
         float distance=0,requested=0,wait=0;
         int loop=-1,model=0;
@@ -155,6 +163,13 @@ struct Traffic {
             if(score<best){nearby=i;best=score;}
         }
     }
+    // What a scooter's rider needs to know about it.
+    static Ride scooter(const Car& c,float clock){
+        Ride d;
+        d.speed=c.speed;d.roll=-c.roll;d.bar=c.bar;d.prop=c.resting();
+        d.surge=limit(c.nod*-20,-1,1);d.twist=high(0,d.surge);d.clock=clock;
+        return d;
+    }
     bool atDoor(const State& s)const{
         if(nearby<0)return false;
         const Car& c=cars[nearby];V d=s.feet-c.p,f=heading(c.yaw);
@@ -179,7 +194,7 @@ struct Traffic {
             Car& c=cars[driver];V out;
             if(absf(c.speed)>45||!exitAt(s,out)){warning=1.45f;return true;}
             s.feet=out;s.yaw=c.yaw;s.seated=false;s.velocity={};s.throttle=s.lean=0;s.pitch=.113f;
-            c.speed=c.steer=c.roll=c.nod=0;c.braking=false;
+            c.speed=c.steer=c.roll=c.nod=c.bar=0;c.braking=false;
             driver=-1;warning=0;scan(s);return true;
         }
         if(nearby<0)return false;
@@ -236,7 +251,8 @@ struct Traffic {
             }else{
                 c.p=test.p;c.yaw=test.yaw;c.spin=wrap(c.spin+c.speed*step/(c.model?34:32));
             }
-            c.roll+=(limit(turn*c.speed*tune.roll,-.058f,.058f)-c.roll)*step*7;
+            if(c.model==7)c.lean(turn,step);
+            else c.roll+=(limit(turn*c.speed*tune.roll,-.058f,.058f)-c.roll)*step*7;
             c.nod+=(limit((previous-c.speed)/step*.000043f,-.04f,.054f)-c.nod)*step*8;
             if(s.manualLook<=0&&absf(c.speed)>24)s.look=wrap(s.look+wrap(c.yaw-s.look)*step*6.5f);
         }
@@ -292,7 +308,11 @@ struct Traffic {
             bool stop=collides(next,i,s)||(!driving()&&next.near(s.feet,36));
             for(auto& b:life.person)if(b.present&&!b.down&&next.near(b.p,26))stop=true;
             if(stop){c.speed=0;c.braking=true;}
-            else{c=next;c.spin=wrap(c.spin+step/(c.model?34:32));}
+            else{
+                const float turn=wrap(next.yaw-c.yaw)/high(dt,.001f);
+                c=next;c.spin=wrap(c.spin+step/(c.model?34:32));
+                if(c.model==7)c.lean(turn,dt);
+            }
             c.wait=c.speed<4?c.wait+dt:0;
             // Rejoin the route past persistent gridlock only outside the player's view.
             if(c.wait>9&&(c.p-s.feet).length()>13000){

@@ -143,7 +143,7 @@ export function monsoon(scene,uniforms){
    const car=a[97]>=0,px=car?a[12]:a[19],py=car?a[13]:a[20],lamp=car?a[8]:a[93],dirX=cos(lamp),dirY=-sin(lamp);
    spot.position.set(px+(car?217:72)*dirX,-py+(car?217:72)*dirY,car?69:96);
    spot.target.position.set(px+940*dirX,-py+940*dirY,-46);
-   spot.intensity=a[10]&&!inside?(car?2540000:1450000):0;
+   spot.intensity=a[10]&&!inside&&(car||a[105]<.4)?(car?2540000:1450000):0;
  }
  return {plant,update};
 }

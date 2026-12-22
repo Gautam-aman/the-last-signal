@@ -1,37 +1,18 @@
 #pragma once
-#include "SignalShapes.h"
+#include "Riding.h"
+#include "Climbing.h"
 namespace Relay {
-constexpr int SkinJoints=17;
-struct Joint {
-    Basis axes{};
-    V offset{};
-    V point(V p) const {return axes.apply(p)+offset;}
-    void pivot(V bind,V target,Basis rot){axes=rot;offset=target-rot.apply(bind);}
-};
 // Who is walking. Build changes posture, sway and arm swing, never step length.
 enum Persona : int {Lead=0,Woman=1,Man=2,Elder=3,Officer=4};
 struct Gait {
     float phase=0,speed=0,moving=0,amount=0,run=0,clock=0,bank=0,surge=0,land=0,air=0,rise=0,scale=1;
     int persona=Lead;
 };
-struct MeeraPose {
+struct MeeraPose : Frames {
     Joint bone[SkinJoints];
     bool visible=true;
     V focus{};
-    static Basis compose(Basis a,Basis b){return {a.apply(b.x),a.apply(b.y),a.apply(b.z)};}
-    static Basis pitchBy(float a){return {{cosf(a),0,-sinf(a)},{0,1,0},{sinf(a),0,cosf(a)}};}
-    // Map one limb frame to another without changing the segment length.
-    static Basis align(V from,V to){
-        V n=from.unit(),end=to.unit(),k=n.cross(end);
-        float c=n.dot(end);
-        if(c<-.999f){
-            V q=n.cross(absf(n.z)<.9f?Up:V{1,0,0}).unit();
-            auto flip=[&](V p){return q*(2*q.dot(p))-p;};
-            return {flip({1,0,0}),flip({0,1,0}),flip(Up)};
-        }
-        auto rot=[&](V p){return p+k.cross(p)+k.cross(k.cross(p))*(1/(1+c));};
-        return {rot({1,0,0}),rot({0,1,0}),rot(Up)};
-    }
+    float grip=0; // how far the fingers close
     static V solve(Joint* pair,V a,V b,V c,V start,V end,V pole){
         const float x=(b-a).length(),y=(c-b).length();
         const V dir=(end-start).unit();
@@ -125,86 +106,11 @@ struct MeeraPose {
             leg[5].pivot(wrist,hand,align({7,side*4.2f,-6.7f},{1,0,.25f}));
         }
     }
-    // Riding, climbing and jumping keep the original poses.
-    void classic(const State& s){
-        visible=!(s.portrait()>=0||s.mission.shopScene()||s.mission.cutaway()>=0||
-            (s.mission.inside()&&s.mission.screen==Screen::Scene));
-        const bool ride=s.seated;
-        const float stride=ride?0:limit(s.speed()/155,0,1);
-        const float run=ride?0:limit((s.speed()-250)/322,0,1);
-        const float pull=sinf(s.climb*Pi),wave=sinf(s.phase),step=wave*stride;
-        const float breath=sinf(2.35f*s.clock);
-        const V origin{0,0,84.97f};
-        const float dip=stride*(1.75f+run*2.12f)*(1+wave*wave);
-        const float settle=(1-stride)*(1-pull)*sinf(1.18f*s.clock);
-        const V hip=ride?V{-29,0,94}:origin+V{0,1.45f*settle+2.25f*stride*cosf(s.phase),-dip-14*pull};
-        bone[0].pivot(origin,hip,turn(-.09f*step+.019f*settle));
-        const Basis body=compose(turn(.135f*step-.024f*settle),pitchBy(ride?.47f:.024f+.132f*run+.39f*pull+.007f*breath));
-        bone[1].pivot(origin,hip,body);
-        const V swivel{.1f,0,144.1f};
-        const Basis face=compose(turn(.073f*sinf(s.clock*.89f)-.025f*step+.036f*sinf(s.clock*2.01f)),pitchBy(ride?.09f:.015f*breath+.035f*run));
-        bone[2].pivot(swivel,bone[1].point(swivel),face);
-        focus=bone[2].point({3,0,153});
-        const V tie{-9,0,145};
-        const Basis sway=compose(body,slope(.025f*sinf(s.clock*1.6f)+.153f*stride*sinf(s.phase-.69f)+.025f*run*sinf(s.phase*2)+s.lean*.18f));
-        bone[15].pivot(tie,bone[2].point(tie),sway);
-        bone[16].pivot(origin,hip+V{-.85f*stride,step*1.6f,stride*cosf(2*s.phase)},turn(-step*.08f));
-        for(int n=0;n<2;n++){
-            const float side=n?1.f:-1.f;
-            Joint* leg=&bone[3+n*6]; Joint* arm=leg+3;
-            const V thigh{0,side*9.85f,84.97f},knee{3.17f,side*13.97f,46.53f},ankle{1.31f,side*17.09f,7.12f};
-            const float sweep=side*step, swing=high(0,side*cosf(s.phase))*stride;
-            V shoe{1.31f+(sweep+.12f*sweep*sweep*sweep)*(26+9*run),side*(10.8f-3*stride),7.12f+swing*(9+24*run)};
-            if(ride)shoe={-1,side*20,36};
-            else if(s.air)shoe={side*14,side*12,22-side*7};
-            else if(s.climb>0)shoe=shoe+V{side*9*pull,0,(21+side*12)*pull};
-            const V boot=solve(leg,thigh,knee,ankle,bone[0].point(thigh),shoe,{1,side*(ride?.36f:.09f),0});
-            leg[2].pivot(ankle,boot,compose(turn(.04f*side),pitchBy((.25f+.39f*run)*swing+.25f*pull-.16f*high(0,sweep))));
-            const V upper{.35f,side*16.04f,131.77f},elbow{.75f,side*32.42f,113.88f},wrist{14.79f,side*43.83f,101.38f};
-            const V shoulder=bone[1].point(upper);
-            V hand=shoulder+V{4.5f-sweep*(22+run*6)+run*10+side*settle,side*(6+2*run),-45+run*19+absf(sweep)*6+.25f*breath};
-            if(ride)hand={24,side*27,112};
-            else if(s.climb>0){
-                const V reach{(s.lip-s.feet).dot(heading(s.yaw)),side*18,s.lip.z-s.feet.z+7};
-                hand=mix(hand,reach,ease(s.climb/.16f)*(1-ease((s.climb-.33f)/.28f)));
-            }else if(s.air)hand=shoulder+V{13,side*31,-20};
-            const V palm=solve(arm,upper,elbow,wrist,shoulder,hand,{-1,side*.27f,-.35f});
-            V fingers=ride?V{1,0,-.49f}:V{.12f-run*sweep*.2f,side*.035f,-1};
-            if(pull>.4f)fingers={.94f,0,-.2f};
-            arm[2].pivot(wrist,palm,align({7,side*4.2f,-6.7f},fingers));
-        }
-    }
-    // Legs at rest, in the bind frame. The leg reaches 78.37 cm when straight.
-    static constexpr float Thigh=38.79f,Shin=39.58f,Reach=78.06f,Rest=84.97f;
-    static float frac(float x){x-=float(int(x));return x<0?x+1:x;}
-    static float smin(float a,float b,float k){const float h=high(k-absf(a-b),0)/k;return low(a,b)-h*h*k*.25f;}
-    static Basis orient(float yaw,float pitch,float roll){return compose(turn(yaw),compose(slope(roll),pitchBy(pitch)));}
-    // Where the ankle sits, relative to its flat-footed place, when the sole rolls to
-    // pitch a: on the heel while the toes are up, then over the ball and the toe tip
-    // as the heel lifts. Measured from the boots: heel 6.3 cm behind the ankle.
-    static V roll(float a){
-        const V heel{-6.3f,0,-7.12f},ball{11.5f,0,-7.12f},toe{18.5f,0,-5.62f};
-        constexpr float tip=.2111f;
-        if(a<0)return heel+pitchBy(a).apply(heel*-1.f);
-        const V over=ball+pitchBy(low(a,tip)).apply(ball*-1.f);
-        if(a<=tip)return over;
-        const V top=ball+pitchBy(tip).apply(toe-ball);
-        return top+pitchBy(a-tip).apply(over-top);
-    }
-    // Pitch of the shin when a leg from hip joint j reaches ankle a with the knee forward.
-    static float shank(V j,V a){
-        V d=a-j;d.y=0;
-        const float len=limit(d.length(),absf(Thigh-Shin)+.02f,Thigh+Shin-.012f);
-        const V dir=d.unit(),ahead{-dir.z,0,dir.x};
-        const float along=(Thigh*Thigh-Shin*Shin+len*len)/(2*len);
-        const V knee=j+dir*along+ahead*root(high(0,Thigh*Thigh-along*along));
-        const V s=a-knee;
-        return atan2f(-s.x,-s.z)-.047f;
-    }
     // Walking, running and standing. Phase moves by pi per step of travel, so a foot
     // in stance slides back under the body exactly as far as the body moves forward
     // and stays on its footprint. Heel, ball and toe take turns carrying the roll.
-    void walk(const Gait& g){
+    static Rig walking(const Gait& g){
+        Rig r;
         const float scale=g.scale>.5f&&g.scale<2.f?g.scale:1.f;
         const float v=limit(g.speed,0,900),run=limit(g.run,0,1),go=limit(g.amount,0,1),move=ease(go);
         const float brisk=limit(v/250,0,1),sprint=limit((v-300)/280,0,1),clock=g.clock;
@@ -341,8 +247,7 @@ struct MeeraPose {
             const float dx=j.x-target[n].x,dy=lat+j.y-target[n].y;
             h=smin(h,target[n].z-j.z+root(high(0,Reach*Reach-dx*dx-dy*dy))+30*(1-anchor[n]),2.5f);
         }
-        const V hip{0,lat,h},origin{0,0,Rest};
-        bone[0].pivot(origin,hip,pelvis);
+        r.hip={0,lat,h};r.pelvis=pelvis;
         // The chest turns against the pelvis and leans into speed, turns and effort.
         const float tR=legT[1],breath=sinf(2.35f*clock);
         const float posture=elder?.16f:officer?-.02f:0.f;
@@ -350,61 +255,150 @@ struct MeeraPose {
         const float lean=fmix(.025f+.03f*brisk,.15f,run)+g.surge+.08f*aloft;
         const Basis chest=orient(chestYaw*move+.02f*sinf(clock*.41f)*(1-move),.012f+posture+.006f*breath+lean*move,
             fmix(-.5f*listI,.25f*now.list,move)-1.1f*g.bank);
-        bone[1].pivot(origin,hip,chest);
+        r.chest=chest;
         // The head keeps its own level and looks where it is going.
-        const V neck{.1f,0,144.1f};
         const float look=(.073f*sinf(clock*.89f)+.036f*sinf(clock*2.01f))*(1-.7f*move);
-        bone[2].pivot(neck,bone[1].point(neck),orient(look,.015f*breath+.05f*run*move+(elder?.12f:0.f),-.5f*g.bank));
-        focus=bone[2].point({3,0,153});
+        r.face=orient(look,.015f*breath+.05f*run*move+(elder?.12f:0.f),-.5f*g.bank);
         // The braid and the bag trail the body's sway and bounce.
         const float trail=sinf(2*Pi*(tR-beta*.5f+.13f));
-        const V tie{-9,0,145};
-        bone[15].pivot(tie,bone[2].point(tie),compose(chest,slope(.025f*sinf(clock*1.6f)*(1-move)-move*fmix(.11f,.06f,run)*trail)));
+        r.braid=compose(chest,slope(.025f*sinf(clock*1.6f)*(1-move)-move*fmix(.11f,.06f,run)*trail));
         const float bounce=move*fmix(.8f,2.2f,run)*cosf(4*Pi*(tR-beta*.5f-.1f));
-        bone[16].pivot(origin,hip+V{-.85f*move,-.5f*move*trail,bounce},turn(pYaw*.6f));
+        r.bag=r.hip+V{-.85f*move,-.5f*move*trail,bounce};r.bagTurn=turn(pYaw*.6f);
         for(int n=0;n<2;n++){
             const float side=n?1.f:-1.f,t=legT[n];
-            Joint* leg=&bone[3+n*6];Joint* arm=leg+3;
-            const V thigh{0,side*9.85f,Rest},knee{3.17f,side*13.97f,46.53f},ankle{1.31f,side*17.09f,7.12f};
-            const V boot=solve(leg,thigh,knee,ankle,bone[0].point(thigh),target[n],{1,side*.09f,0});
-            float pitch=gaitPitch[n];
-            if(swingAt[n]>=0||aloft>0){
-                // In the air the foot follows the shin: pointed off the toe, lifted to
-                // clear the ground, then set for the heel.
-                const float s=limit(swingAt[n],0,1);
-                const V shin=boot-leg[1].point(knee);
-                const float follow=atan2f(-shin.x,-shin.z)-.047f;
-                const float swing=swingAt[n]>=0?follow+fmix(rel0[n],rel1[n],ease(s))-fmix(.12f,.05f,run)*sinf(Pi*s):pitch;
-                pitch=fmix(swing,follow+.25f,aloft);
-            }
-            leg[2].pivot(ankle,boot,compose(turn(side*out),pitchBy(fmix(stillPitch[n],pitch,w[n]))));
+            r.ankle[n]=target[n];r.knee[n]={1,side*.09f,0};r.foot[n]=turn(side*out);
+            // In the air the foot follows the shin: pointed off the toe, lifted to
+            // clear the ground, then set for the heel.
+            const float up=swingAt[n]>=0?1.f:0.f,s=limit(swingAt[n],0,1);
+            const float swing=up>0?fmix(rel0[n],rel1[n],ease(s))-fmix(.12f,.05f,run)*sinf(Pi*s):gaitPitch[n];
+            r.pitch[n]=fmix(stillPitch[n],fmix(swing,.25f,aloft),w[n]);
+            r.follow[n]=fmix(up,1,aloft)*w[n];
             // Arms swing against the legs from the shoulder; running bends the elbows
             // and brings the hands in toward the middle.
-            const V upper{.35f,side*16.04f,131.77f},elbow{.75f,side*32.42f,113.88f},wrist{14.79f,side*43.83f,101.38f};
             const float fwd=cosf(2*Pi*(t-fmix(.55f,.52f,run)));
             const float amp=fmix(.17f+.3f*brisk,.5f+.12f*sprint,run)*(elder?.45f:woman?.85f:officer?1.1f:1.f);
             const float a=fmix(-.02f+.012f*breath+(elder?.06f:0.f),fmix(-.03f,-.16f,run)+amp*fwd,move);
             const float e=fmix(elder?.32f:officer?.26f:.17f,fmix(.24f+.3f*brisk+.22f*high(0,fwd),1.42f+.22f*fwd,run),move);
-            float ab=fmix(.13f,.06f,run*move),in=.25f*run*move*high(0,fwd)*(1-aloft);
-            ab=fmix(ab,.78f,aloft);
+            const float in=.25f*run*move*high(0,fwd)*(1-aloft),ab=fmix(fmix(.13f,.06f,run*move),.5f,aloft);
             const float aa=fmix(a,.28f,aloft),ee=fmix(e,.65f,aloft);
             const V u{sinf(aa)*cosf(ab),side*sinf(ab),-cosf(aa)*cosf(ab)};
             const float fa=aa+ee,fb=ab-in;
             const V fore{sinf(fa)*cosf(fb),side*sinf(fb),-cosf(fa)*cosf(fb)};
-            const V shoulder=bone[1].point(upper);
-            const V palm=solve(arm,upper,elbow,wrist,shoulder,shoulder+chest.apply(u*24.26f+fore*21.99f),chest.apply({-1,side*.27f,-.35f}));
-            arm[2].pivot(wrist,palm,align({7,side*4.2f,-6.7f},chest.apply(fore+V{.12f,side*.03f,-.4f}*(1-.6f*run))));
+            const V shoulder=r.hip+chest.apply(V{.35f,side*16.04f,131.77f}-V{0,0,Rest});
+            r.wrist[n]=shoulder+chest.apply(u*24.26f+fore*21.99f);
+            r.elbow[n]=chest.apply({-1,side*.27f,-.35f});
+            r.hand[n]=align({7,side*4.2f,-6.7f},chest.apply(fore+V{.12f,side*.03f,-.4f}*(1-.6f*run)));
+        }
+        return r;
+    }
+    // Solve the limbs for a rig and set every bone.
+    void apply(const Rig& r){
+        const V origin{0,0,Rest},neck{.1f,0,144.1f},tie{-9,0,145};
+        grip=r.grip;
+        bone[0].pivot(origin,r.hip,r.pelvis);
+        bone[1].pivot(origin,r.hip,r.chest);
+        bone[2].pivot(neck,bone[1].point(neck),r.face);
+        focus=bone[2].point({3,0,153});
+        bone[15].pivot(tie,bone[2].point(tie),r.braid);
+        bone[16].pivot(origin,r.bag,r.bagTurn);
+        for(int n=0;n<2;n++){
+            const float side=n?1.f:-1.f;
+            Joint* leg=&bone[3+n*6];Joint* arm=leg+3;
+            const V thigh{0,side*9.85f,Rest},knee{3.17f,side*13.97f,46.53f},ankle{1.31f,side*17.09f,7.12f};
+            const V boot=solve(leg,thigh,knee,ankle,bone[0].point(thigh),r.ankle[n],r.knee[n]);
+            const V shin=local(r.foot[n],boot-leg[1].point(knee));
+            const float follow=r.follow[n]>0?r.follow[n]*(atan2f(-shin.x,-shin.z)-.047f):0.f;
+            leg[2].pivot(ankle,boot,compose(r.foot[n],pitchBy(r.pitch[n]+follow)));
+            const V upper{.35f,side*16.04f,131.77f},elbow{.75f,side*32.42f,113.88f},wrist{14.79f,side*43.83f,101.38f};
+            const V hand=solve(arm,upper,elbow,wrist,bone[1].point(upper),r.wrist[n],r.elbow[n]);
+            // Share a turned wrist with the forearm, so the sleeve twists evenly.
+            const V bend=arm[1].point(elbow),line=(hand-bend).unit(),across=fingers(side).cross(palm(side));
+            V from=arm[1].axes.apply(across),to=r.hand[n].apply(across);
+            from=from-line*line.dot(from);to=to-line*line.dot(to);
+            if(from.dot(from)>.04f&&to.dot(to)>.04f)
+                arm[1].pivot(elbow,bend,spin(arm[1].axes,line,.5f*atan2f(line.dot(from.cross(to)),from.dot(to))));
+            arm[2].pivot(wrist,hand,r.hand[n]);
         }
     }
-    void update(const State& s,float scale=1,int persona=Lead){
-        if(s.seated||s.climb>0){classic(s);return;}
-        visible=!(s.portrait()>=0||s.mission.shopScene()||s.mission.cutaway()>=0||
+    static bool shown(const State& s){
+        return !(s.portrait()>=0||s.mission.shopScene()||s.mission.cutaway()>=0||
             (s.mission.inside()&&s.mission.screen==Screen::Scene));
+    }
+    static Gait gaitOf(const State& s,float scale,int persona){
         Gait g;
         g.phase=s.phase;g.speed=s.tempo;g.moving=s.speed();g.amount=s.stride;g.run=s.sprint;g.clock=s.clock;
         g.bank=s.bend;g.surge=s.surge;g.land=s.land;g.scale=scale;g.persona=persona;
         g.air=s.air?high(s.flight,1.f/120):0.f;g.rise=s.velocity.z;
-        walk(g);
+        return g;
+    }
+    static Ride rideOf(const State& s){
+        Ride d;
+        d.speed=s.throttle;d.roll=s.tilt();d.bar=s.bar;d.prop=s.prop;d.surge=s.surge;d.twist=s.twist;d.clock=s.clock;
+        return d;
+    }
+    // Getting on or off the bike, in the bike's frame.
+    static Rig boarding(const State& s,float scale,int persona){
+        Gait g=gaitOf(s,scale,persona);
+        g.speed=g.moving=g.amount=g.run=g.bank=g.surge=g.land=g.air=0;
+        if(s.seated&&s.approach>0){
+            // Walk round to the seat first, facing the way she goes, then the bike's way.
+            const float length=s.walkUp(),u=limit(s.boarding/s.approach,0,1),gone=length*u;
+            const float pace=length/s.approach;
+            g.speed=g.moving=pace;g.amount=1;g.phase=advance(s.phase,gone,pace,0);
+            if(u<1)return walking(g).placed(s.onTheWay(gone),turn(s.facing(gone)));
+            g.moving=0;g.amount=1-ease((s.boarding-s.approach)/.2f);
+        }
+        const Rig stand=walking(g).placed(s.beside(),Basis{});
+        return Rider::astride(s,stand,Rider::riding(Motorbike,rideOf(s)));
+    }
+    enum Move {Afoot,Aloft,Ledge,Boarding,Riding};
+    static Move moveOf(const State& s){
+        return s.climb>0?Ledge:s.busy()?Boarding:s.seated?Riding:s.air?Aloft:Afoot;
+    }
+    // The body for this moment, in the player's own frame.
+    static Rig plan(const State& s,float scale=1,int persona=Lead){
+        switch(moveOf(s)){
+            case Ledge:return Climber::climbing(s);
+            case Riding:return Rider::riding(Motorbike,rideOf(s));
+            case Boarding:{
+                const Rig r=boarding(s,scale,persona);
+                if(s.seated)return r;
+                const V away=s.bike-s.feet;
+                return r.placed(local(turn(s.yaw),away),turn(s.bikeYaw-s.yaw));
+            }
+            default:return walking(gaitOf(s,scale,persona));
+        }
+    }
+    void update(const State& s,float scale=1,int persona=Lead){
+        visible=shown(s);
+        apply(plan(s,scale,persona));
+    }
+};
+// Keeps one body continuous from move to move. When walking hands over to climbing, or
+// the seat to the road, the last pose stays where it was in the world and melts into
+// the new one, and feet with ground to cover step there.
+struct Performer {
+    Rig last{},held{};
+    V at{},heldAt{};
+    float yaw=0,heldYaw=0,clock=-1,fade=0,span=.2f;
+    int move=-1;
+    Rig perform(const State& s){
+        const Rig want=MeeraPose::plan(s);
+        const int now=MeeraPose::moveOf(s);
+        const float dt=s.clock-clock;
+        if(move<0||dt<0||dt>.5f||(s.feet-at).length()>330)fade=0;
+        else if(now!=move){
+            held=last;heldAt=at;heldYaw=yaw;fade=1;
+            span=now==MeeraPose::Aloft?.05f:now==MeeraPose::Ledge?.13f:move==MeeraPose::Ledge?.26f:move==MeeraPose::Aloft?.12f:.16f;
+        }else fade=high(0,fade-dt/span);
+        Rig out=want;
+        if(fade>0){
+            const Basis here=turn(s.yaw);
+            const Rig kept=held.placed(Frames::local(here,heldAt-s.feet),turn(heldYaw-s.yaw));
+            out=Rig::blend(kept,want,ease(1-fade),now!=MeeraPose::Aloft&&now!=MeeraPose::Ledge);
+        }
+        last=out;at=s.feet;yaw=s.yaw;clock=s.clock;move=now;
+        return out;
     }
 };
 }

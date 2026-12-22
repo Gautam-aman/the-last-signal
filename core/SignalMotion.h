@@ -73,6 +73,17 @@ struct State
     // Gait smoothing for the body only: stride amount, walking tempo, run blend, lean
     // into turns, lean with acceleration and the knee bend after a landing. Not saved.
     float stride=0,tempo=0,sprint=0,bend=0,surge=0,land=0,flight=0;
+    // Getting on and off the motorbike: seconds into the move, seconds of it spent
+    // walking up, where that began in the bike's frame, and the side used. Not saved.
+    static constexpr float Board=.85f,Leave=.75f;
+    float boarding=9,approach=0,fromYaw=0;
+    V from{};
+    int flank=-1,lead=1;
+    float eager=0; // seconds spent stepping up to a ledge before climbing it
+    // Rider and view smoothing: handlebar angle, foot down at rest, throttle wrist,
+    // seated amount, and how far the view still has to glide. Not saved.
+    float bar=0,prop=1,twist=0,saddle=0;
+    V glide{};
     float remainder=0,manualLook=0;
     unsigned previous=0,pending=0;
     static constexpr float Step=1.f/120, Radius=30, BikeRadius=96;
@@ -121,9 +132,42 @@ struct State
         return !solid(p,Radius) && (p.z>109 || (V{p.x,p.y,0}-closest).length()>46);
     }
     bool canRide()const{return !air && !climb && feet.z<1 && (bike-feet).length()<203;}
+    bool busy()const{return boarding<approach+(seated?Board:Leave);}
+    // How far a leg has swung over the seat: 0 beside the bike, 1 settled on it.
+    float astride()const{
+        return seated?limit((boarding-approach)/Board,0,1):1-limit(boarding/Leave,0,1);
+    }
+    // The bike leans into turns, onto the rider's left foot at rest and onto its side
+    // stand when parked. Radians, positive toward +Y.
+    float upright()const{return ease((astride()-.5f)/.4f);}
+    float tilt()const{return fmix(-.15f,.46f*lean-.06f*prop,upright());}
+    // The way round the bike to the spot beside its seat, in the bike's own frame.
+    V beside()const{return {-20,flank*42.f,0};}
+    V corner()const{return absf(from.y)<40?V{from.x>0?high(from.x,90):low(from.x,-90),flank*50.f,0}:from;}
+    float walkUp()const{return (corner()-from).length()+(beside()-corner()).length();}
+    V onTheWay(float gone)const{
+        const V c=corner(),m=beside();
+        const float a=(c-from).length(),b=(m-c).length();
+        return gone<a?mix(from,c,gone/a):mix(c,m,limit((gone-a)/high(b,.01f),0,1));
+    }
+    // Which way she faces on the way there: where she is going, unless it is only a step
+    // or two, and the bike's own way at the end. Adds up how far she turns in all.
+    float facing(float gone,float* turned=nullptr)const{
+        const V c=corner(),m=beside();
+        const float a=(c-from).length(),all=a+(m-c).length(),far=ease((all-70)/90);
+        const V one=a>1?c-from:m-c,two=m-c;
+        const float first=wrap(atan2f(one.y,one.x)-fromYaw)*far;
+        const float second=wrap(atan2f(two.y,two.x)-fromYaw-first)*far;
+        const float last=wrap(-fromYaw-first-second);
+        if(turned)*turned=absf(first)+absf(second)+absf(last);
+        const float in=low(60,.4f*all),out=low(90,.55f*all);
+        return fromYaw+first*ease(gone/high(in,.01f))+second*ease((gone-a+30)/60)+last*ease((gone-all+out)/high(out,.01f));
+    }
     bool exitPoint(V& out)const{
-        for(int i=0;i<8;++i){
-            const V p=bike+heading(bikeYaw+((i%2)?-1.f:1.f)*(1.57f+(i/2)*.76f))*124;
+        // Beside the seat first, on the left where the stand is, then further round.
+        for(int i=-2;i<8;++i){
+            const int k=i<0?i+2:i;
+            const V p=bike+heading(bikeYaw+((k%2)?1.f:-1.f)*(1.57f+(k/2)*.76f))*(i<0?66.f:124.f);
             if(clear(p) && absf(p.y)<50000 && p.x> -50000&&p.x<70000){out=p;return true;}
         }
         return false;
@@ -152,7 +196,8 @@ struct State
     int prompt()const{
         V a,b;
         if(blocked>0 && absf(throttle)>30)return 5;
-        if(climb)return 4;
+        if(climb||eager>0)return 4;
+        if(busy())return 3;
         if(seated)return absf(throttle)>30?3:2;
         if(ledge(a,b))return 1;
         return canRide()?6:0;
@@ -160,50 +205,83 @@ struct State
     float speed()const{return seated?absf(throttle):V{velocity.x,velocity.y,0}.length();}
     void tick(unsigned keys,unsigned pressed){
         clock+=Step;
-        const float x=float(bool(keys&Forward))-float(bool(keys&Back));
-        const float y=float(bool(keys&Right))-float(bool(keys&Left));
+        float x=float(bool(keys&Forward))-float(bool(keys&Back));
+        float y=float(bool(keys&Right))-float(bool(keys&Left));
         look=wrap(look+Step*2.35f*(float(bool(keys&PanRight))-float(bool(keys&PanLeft))));
         pitch=limit(pitch+Step*1.5f*(float(bool(keys&PanDown))-float(bool(keys&PanUp))),-.32f,1.12f);
         blocked=high(0,blocked-Step);
+        boarding=low(9,boarding+Step);
+        saddle+=(float(seated)-saddle)*(Step*4.5f);
+        glide=glide*(1-Step*5);
         if(climb>0){
-            climb+=Step/.82f;
+            const float height=finish.z-start.z;
+            climb+=Step/(.64f+.0032f*height+.0045f*high(0,height-120));
             const V base=lip-heading(yaw)*Radius;
             const V close=V{base.x,base.y,start.z};
             feet=mix(mix(start,close,ease(climb/.21f)),finish,ease((climb-.46f)/.54f));
             feet.z=start.z+(finish.z-start.z)*ease(climb/.61f)+8*sinf(Pi*low(1,climb));
-            if(climb>=1){feet=finish;climb=0;}
+            if(climb>=1){
+                // Finish standing, with the leg left behind next to step.
+                feet=finish;climb=0;stride=tempo=sprint=bend=surge=0;phase=lead?-.942f:2.199f;
+            }
             return;
         }
+        if(busy()){x=y=0;pressed&=~(Mount|Climb);}
+        if(eager>0)pressed&=~Mount;
         if(pressed&Mount){
             if(seated){
                 if(absf(throttle)>30 || !exitPoint(feet))blocked=1.1f;
-                else{blocked=0;yaw=bikeYaw;seated=false;throttle=0;lean=0;}
+                else{
+                    blocked=0;yaw=bikeYaw;seated=false;throttle=0;lean=0;
+                    stride=tempo=sprint=bend=surge=land=flight=0;
+                    boarding=approach=0;glide=bike-feet;
+                    flank=(feet-bike).dot(Up.cross(heading(bikeYaw)))<0?-1:1;
+                }
             }else if(canRide()){
-                seated=true;look=yaw=bikeYaw;velocity={};feet=bike;
+                const V f=heading(bikeYaw),d=feet-bike;
+                from={d.dot(f),d.dot(Up.cross(f)),0};fromYaw=wrap(yaw-bikeYaw);
+                flank=from.y>12?1:-1;
+                float turned=0;facing(0,&turned);
+                boarding=0;approach=limit(walkUp()/250+.09f*turned,.1f,1.35f);
+                seated=true;yaw=bikeYaw;velocity={};glide=d;feet=bike;
+                bar=twist=surge=0;prop=1;
             }
         }
         if(seated){
+            const float before=throttle;
             const float target=(keys&Climb)?0:x>0?1270.f:x<0?-285.f:0;
             const float accel=(keys&Climb || throttle*x<0)?1580.f:x?595.f:390.f;
             throttle+=limit(target-throttle,-accel*Step,accel*Step);
             const float steer=y*limit(throttle/205,-1,1);
             bikeYaw=wrap(bikeYaw+steer*Step*(2.22f-.00074f*absf(throttle)));
             lean+=(steer*limit(absf(throttle)/850,0,1)-lean)*Step*6;
-            if(manualLook<=0 && absf(throttle)>40) look=wrap(look+wrap(bikeYaw-look)*Step*4);
+            if(manualLook<=0 && (absf(throttle)>40||busy())) look=wrap(look+wrap(bikeYaw-look)*Step*4);
             const V next=bike+heading(bikeYaw)*(Step*throttle);
             if(solid(next,BikeRadius))throttle=0;
             else{bike=next;spin=wrap(spin+Step*throttle/31);}
             feet=bike;yaw=bikeYaw;
-            stride=tempo=sprint=bend=surge=land=flight=0;
+            stride=tempo=sprint=bend=land=flight=0;
+            const float v=absf(throttle);
+            bar+=(y*low(.32f,.62f*atan2f(132*(2.22f-.00074f*v)/high(v,205),1))-bar)*(Step*6);
+            prop+=(float(v<55)-prop)*(Step*(v<55?5.f:8.f));
+            twist+=(float(x>0&&!(keys&Climb))-twist)*(Step*8);
+            surge+=(limit((throttle-before)*(before<0?-1.f:1.f)/(Step*1100),-1,1)-surge)*(Step*6);
             return;
         }
-        const V f=heading(look),input=(f*x+Up.cross(f)*y).unit();
+        const V f=heading(look);
+        V input=(f*x+Up.cross(f)*y).unit();
         const float heading0=yaw,pace0=speed();
         if(x||y)yaw=wrap(yaw+limit(wrap(atan2f(input.y,input.x)-yaw),-Step*10,Step*10));
-        if((pressed&Climb) && ledge(finish,lip)){
-            start=feet;velocity={};climb=.001f;
-            yaw=atan2f(finish.y-start.y,finish.x-start.x);return;
-        }
+        if(((pressed&Climb)||eager>0) && ledge(finish,lip)){
+            const V gap=finish-feet;
+            const float facing=atan2f(gap.y,gap.x);
+            pressed&=~Climb;eager+=Step;
+            // Within arm's reach, climb. Otherwise step up to the wall first.
+            if(V{gap.x,gap.y,0}.length()<102 || eager>.55f){
+                start=feet;velocity={};climb=.001f;lead=cosf(phase)>0;yaw=facing;eager=0;return;
+            }
+            yaw=wrap(yaw+limit(wrap(facing-yaw),-Step*10,Step*10));input=heading(facing);
+        }else eager=0;
         if((pressed&Climb)&&!air){air=true;velocity.z=408;}
         const V delta=input*((keys&Run)?578.f:246.f)-V{velocity.x,velocity.y,0};
         const V inc=delta.unit()*low(delta.length(),(air?850.f:2450.f)*Step);
@@ -347,10 +425,10 @@ struct State
             const V face=heading(w.facing);
             return {w.at+face*102+Up*152+Up.cross(face)*15, w.at+Up*137};
         }
-        V aim=feet+Up*(seated?120.f:111.f);
+        V aim=feet+glide+Up*(111+9*saddle);
         const V dir=Up*sinf(pitch)-heading(look)*cosf(pitch);
         const float motion=limit(speed()/(seated?1250.f:560.f),0,1);
-        float reach=seated?468.f+64.f*motion:310.f+35.f*motion;
+        float reach=fmix(310.f+35.f*motion,468.f+64.f*motion,saddle);
         // Cushion the camera above the hips. Very small gait displacements
         // leave aiming steady while keeping the weight of a running step.
         if(!seated&&!air&&climb<=0){

@@ -35,7 +35,7 @@ constexpr unsigned Coal=0x18202e, Hair=0x281c2b, Marigold=0xffad21, Sun=0xffcd51
 #include "RelayRoom.inl"
 inline Basis bank(const State& s){
     const Basis b=turn(s.yaw);
-    const float a=.25f*s.lean;
+    const float a=s.tilt();
     return {b.x,b.y*cosf(a)-Up*sinf(a),b.y*sinf(a)+Up*cosf(a)};
 }
 inline void motor(Pen d,const State& s){
