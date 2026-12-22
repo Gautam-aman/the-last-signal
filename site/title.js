@@ -20,6 +20,7 @@
     $('choices').hidden = true;
     $('starting').hidden = false;
     $('phase').textContent = message;
+    $('percent').textContent = '';
     $('progressBar').hidden = true;
     $('retry').hidden = false;
   }
@@ -36,12 +37,23 @@
     }
   };
   window.assetURL = name=> './assets/'+name;
-  const bytesAt = (url,name)=> window.steady(async()=> {
+  const bytesAt = (url,name,heard=()=>{})=> window.steady(async()=> {
      const response=await fetch(url);
      if(!response.ok)throw Object.assign(Error('Missing '+name),{final:response.status<500});
-     return new Uint8Array(await response.arrayBuffer());
+     // Read it piece by piece, so the bar keeps moving through the big files.
+     const pieces=[], reader=response.body.getReader();
+     let size=0;
+     try {
+       for(let part; !(part=await reader.read()).done;) {
+         pieces.push(part.value);size+=part.value.length;heard(part.value.length);
+       }
+     } catch(error) { heard(-size);throw error; }
+     const all=new Uint8Array(size);
+     let at=0;
+     for(const piece of pieces) { all.set(piece,at);at+=piece.length; }
+     return all;
   });
-  window.gameBytes = name=> bytesAt(window.assetURL(name),name);
+  window.gameBytes = (name,heard)=> bytesAt(window.assetURL(name),name,heard);
   // Fetch the code first, so a dropped download is retried. An error inside the game is not.
   window.startGame = async()=> {
      await bytesAt('./game.js','game.js');
@@ -63,16 +75,18 @@
     const images = Array.from(fragment.querySelectorAll('img[data-file]'));
     // Template children are inert until attached to this document.
     document.body.append(...images);
-    const total = images.length + 8;
-    let count = 0;
-    const report = () => {
-      $('progressBar').value = ++count * 92 / total;
+    // Everything up to the first frame: 12 MB of characters and game code, their pictures, the sky,
+    // 24 surface pictures, then the shaders.
+    const total = 48 + images.length + 1 + 24 + 20;
+    let count = 0, label = 'Loading Neeram…';
+    const report = (amount=1) => {
+      count += amount;
+      const done = Math.min(99, Math.round(count * 100 / total));
+      $('progressBar').value = done;
+      $('percent').textContent = done + '%';
+      if (phase.textContent !== label) phase.textContent = label;
     };
-    async function binary(file) {
-      const data = await window.gameBytes(file);
-      report();
-      return data;
-    }
+    const binary = file => window.gameBytes(file, size => report(size / 250000));
     try {
       if(!window.WebAssembly) {
         fail('WebAssembly is required. Open this game in a current desktop browser.'); return;
@@ -86,10 +100,10 @@
           img.src=window.assetURL(img.dataset.file.slice(7));
         }))))
       ]);
-      phase.textContent='Preparing the waterfront…';
+      phase.textContent=label='Preparing the waterfront…';
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       document.body.append(fragment);
-      window.neeram = {core,cast,load,compat:$('safeStart').checked};
+      window.neeram = {core,cast,load,compat:$('safeStart').checked,arrived:()=>report()};
       await window.startGame();
       $('progressBar').value = 100;
       root.remove();
@@ -100,6 +114,10 @@
       fail('Could not start. '+(error.message||'Check the game files and try again.')+(error.lost?'. Check your connection, then try again.':''));
     }
   }
+  // Keys pressed while it loads wait until the game is on screen.
+  addEventListener('keydown',event=>{
+    if (root.isConnected && !$('starting').hidden) event.stopImmediatePropagation();
+  },true);
   $('begin').onclick=()=>launch(false);
   $('resumeGame').onclick=()=>launch(true);
   addEventListener('keydown',event=>{

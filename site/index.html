@@ -28,7 +28,7 @@
    </div>
    <label class="compat"><input type="checkbox" id="safeStart"> Compatibility mode · No WebGL</label>
   </div>
-  <div id="starting" hidden role="status"><div id="phase"></div><progress id="progressBar" value="0" max="100"></progress><button id="retry" hidden>Try again</button></div>
+  <div id="starting" hidden role="status"><div><span id="phase"></span> <span id="percent" aria-hidden="true"></span></div><progress id="progressBar" value="0" max="100" aria-label="Loading"></progress><button id="retry" hidden>Try again</button></div>
   <noscript>Enable JavaScript to play.</noscript>
  </div>
  <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
@@ -60,51 +60,51 @@
 </div>
 <template id="world">
 <img alt="" hidden id="part0Jacket" data-file="assets/0-Jacket.jpg">
-<img alt="" hidden id="part0Braid" data-file="assets/0-Braid.png">
-<img alt="" hidden id="part0Brow" data-file="assets/0-Brow.png">
-<img alt="" hidden id="part0Lash" data-file="assets/0-Lash.png">
+<img alt="" hidden id="part0Braid" data-file="assets/0-Braid.webp">
+<img alt="" hidden id="part0Brow" data-file="assets/0-Brow.webp">
+<img alt="" hidden id="part0Lash" data-file="assets/0-Lash.webp">
 <img alt="" hidden id="part0Boots" data-file="assets/0-Boots.jpg">
 <img alt="" hidden id="part0Skin" data-file="assets/0-Skin.jpg">
 <img alt="" hidden id="part0Iris" data-file="assets/0-Iris.jpg">
 <img alt="" hidden id="part1Jacket" data-file="assets/1-Jacket.jpg">
-<img alt="" hidden id="part1Braid" data-file="assets/1-Braid.png">
-<img alt="" hidden id="part1Brow" data-file="assets/1-Brow.png">
-<img alt="" hidden id="part1Lash" data-file="assets/1-Lash.png">
+<img alt="" hidden id="part1Braid" data-file="assets/1-Braid.webp">
+<img alt="" hidden id="part1Brow" data-file="assets/1-Brow.webp">
+<img alt="" hidden id="part1Lash" data-file="assets/1-Lash.webp">
 <img alt="" hidden id="part1Boots" data-file="assets/1-Boots.jpg">
 <img alt="" hidden id="part1Skin" data-file="assets/1-Skin.jpg">
 <img alt="" hidden id="part1Iris" data-file="assets/1-Iris.jpg">
 <img alt="" hidden id="part2Jacket" data-file="assets/2-Jacket.jpg">
-<img alt="" hidden id="part2Braid" data-file="assets/2-Braid.png">
-<img alt="" hidden id="part2Brow" data-file="assets/2-Brow.png">
-<img alt="" hidden id="part2Lash" data-file="assets/2-Lash.png">
+<img alt="" hidden id="part2Braid" data-file="assets/2-Braid.webp">
+<img alt="" hidden id="part2Brow" data-file="assets/2-Brow.webp">
+<img alt="" hidden id="part2Lash" data-file="assets/2-Lash.webp">
 <img alt="" hidden id="part2Boots" data-file="assets/2-Boots.jpg">
 <img alt="" hidden id="part2Skin" data-file="assets/2-Skin.jpg">
 <img alt="" hidden id="part2Iris" data-file="assets/2-Iris.jpg">
 <img alt="" hidden id="part3Jacket" data-file="assets/3-Jacket.jpg">
-<img alt="" hidden id="part3Braid" data-file="assets/3-Braid.png">
-<img alt="" hidden id="part3Brow" data-file="assets/3-Brow.png">
-<img alt="" hidden id="part3Lash" data-file="assets/3-Lash.png">
+<img alt="" hidden id="part3Braid" data-file="assets/3-Braid.webp">
+<img alt="" hidden id="part3Brow" data-file="assets/3-Brow.webp">
+<img alt="" hidden id="part3Lash" data-file="assets/3-Lash.webp">
 <img alt="" hidden id="part3Boots" data-file="assets/3-Boots.jpg">
 <img alt="" hidden id="part3Skin" data-file="assets/3-Skin.jpg">
 <img alt="" hidden id="part3Iris" data-file="assets/3-Iris.jpg">
 <img alt="" hidden id="part4Jacket" data-file="assets/4-Jacket.jpg">
-<img alt="" hidden id="part4Braid" data-file="assets/4-Braid.png">
-<img alt="" hidden id="part4Brow" data-file="assets/4-Brow.png">
-<img alt="" hidden id="part4Lash" data-file="assets/4-Lash.png">
+<img alt="" hidden id="part4Braid" data-file="assets/4-Braid.webp">
+<img alt="" hidden id="part4Brow" data-file="assets/4-Brow.webp">
+<img alt="" hidden id="part4Lash" data-file="assets/4-Lash.webp">
 <img alt="" hidden id="part4Boots" data-file="assets/4-Boots.jpg">
 <img alt="" hidden id="part4Skin" data-file="assets/4-Skin.jpg">
 <img alt="" hidden id="part4Iris" data-file="assets/4-Iris.jpg">
 <img alt="" hidden id="part5Jacket" data-file="assets/5-Jacket.jpg">
-<img alt="" hidden id="part5Braid" data-file="assets/5-Braid.png">
-<img alt="" hidden id="part5Brow" data-file="assets/5-Brow.png">
-<img alt="" hidden id="part5Lash" data-file="assets/5-Lash.png">
+<img alt="" hidden id="part5Braid" data-file="assets/5-Braid.webp">
+<img alt="" hidden id="part5Brow" data-file="assets/5-Brow.webp">
+<img alt="" hidden id="part5Lash" data-file="assets/5-Lash.webp">
 <img alt="" hidden id="part5Boots" data-file="assets/5-Boots.jpg">
 <img alt="" hidden id="part5Skin" data-file="assets/5-Skin.jpg">
 <img alt="" hidden id="part5Iris" data-file="assets/5-Iris.jpg">
 <img alt="" hidden id="part6Jacket" data-file="assets/6-Jacket.jpg">
-<img alt="" hidden id="part6Braid" data-file="assets/6-Braid.png">
-<img alt="" hidden id="part6Brow" data-file="assets/6-Brow.png">
-<img alt="" hidden id="part6Lash" data-file="assets/6-Lash.png">
+<img alt="" hidden id="part6Braid" data-file="assets/6-Braid.webp">
+<img alt="" hidden id="part6Brow" data-file="assets/6-Brow.webp">
+<img alt="" hidden id="part6Lash" data-file="assets/6-Lash.webp">
 <img alt="" hidden id="part6Boots" data-file="assets/6-Boots.jpg">
 <img alt="" hidden id="part6Skin" data-file="assets/6-Skin.jpg">
 <img alt="" hidden id="part6Iris" data-file="assets/6-Iris.jpg">

@@ -49,7 +49,9 @@ renderer.outputColorSpace=T.SRGBColorSpace;
 document.body.append(renderer.domElement);
 let quality=0,showStats=false,lastFps=0;
 try{const v=localStorage.getItem('signal.graphics');if(['0','1','2','3'].includes(v))quality=+v;}catch{}
-if(safe){quality=0;await resolution(0)}else await studioLight(renderer,scene,quality);
+if(safe)quality=0;
+// The sky comes down while the town is built.
+const sky=safe?null:studioLight(renderer,scene,quality);sky?.catch(()=>{});
 let scale=1,spent=0,frames=0,adaptive=true;
 try{adaptive=localStorage.getItem('signal.adaptive')!=='off'}catch{}
 function pace(dt){
@@ -91,6 +93,7 @@ function write(mesh,i){
 }
 const actors=[geo[0],geo[1],new T.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2)].map(g=>{
  const m=new T.InstancedMesh(g,material,320);m.frustumCulled=false;
+ m.setColorAt(0,col); // The paint shader reads a colour per piece, so give it somewhere to read from the start.
  m.castShadow=m.receiveShadow=true;
  m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);return m;
 });
@@ -224,7 +227,7 @@ surface.addEventListener('webglcontextlost',()=>{
 surface.addEventListener('webglcontextrestored',()=>{
  surface.style.visibility='';delete $('err').dataset.lost;$('err').textContent='';
  try{localStorage.setItem('signal.graphics',String(quality))}catch{}
- studioLight(renderer,scene,quality);
+ studioLight(renderer,scene,quality,true);
 });
 surface.onwheel=e=>{if(hero.active()){e.preventDefault();hero.zoom(e.deltaY)}};
 surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);drag=true};
@@ -255,7 +258,7 @@ const fleet=automobiles(wasm,scene,hero);
 function applyQuality(q){
  if(q!==quality){
    quality=q;scale=1;frames=spent=0;
-   if(!safe)resolution(q).catch(()=>{$('err').textContent='Unable to load higher resolution materials.'});
+   if(!safe)Promise.all([resolution(q),studioLight(renderer,scene,q)]).catch(()=>{$('err').textContent='Unable to load higher resolution materials.'});
  }
  renderer.shadowMap.type=q>=2?T.PCFShadowMap:T.PCFSoftShadowMap;
  variant=-1;resize();
@@ -324,7 +327,7 @@ function weather(){
 $('weather').onclick=weather;
 addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)weather()});
 const story=missionView(wasm,bit=>{taps|=bit;});
-let last=performance.now(),oldPrompt=-1,mode=-1;
+let last=performance.now(),oldPrompt=-1,mode=-1,live=false;
 const paused=storage(wasm,stats,()=>{mask=taps=dx=dy=0;drag=false;oldPrompt=-1;last=performance.now()});
 function render(now){
  pad.read();
@@ -394,11 +397,21 @@ function render(now){
     $('speed').textContent=(mode===4?(a[98]<-2?'R  ':a[7]<2?'P  ':'D  '):'')+Math.round(kph)+' km/h';
     $('pointer').setAttribute('transform','rotate('+(Math.min(240,kph*(kind&&kind<4?1:2))-120)+')');
  }
- camera.updateMatrixWorld();strays(camera);smoke(a,elapsed);pad.label();a[96]=+(!a[79]&&atmosphere===1);story(a,camera);streetGame.draw();develop(quality,hero.active()||!!a[25],a[79]&&a[92]<0);
+ camera.updateMatrixWorld();strays(camera);smoke(a,elapsed);pad.label();a[96]=+(!a[79]&&atmosphere===1);story(a,camera);streetGame.draw();
+ if(!live)return;
+ develop(quality,hero.active()||!!a[25],a[79]&&a[92]<0);
  if(showStats)$('perf').textContent=(safe?'CPU · ':'')+['Low','Medium','High','Ultra'][quality]+' · '+Math.round(lastFps)+' FPS · '+Math.round(renderer.info.render.triangles/1000)+'k tris';
  if(!$('err').dataset.lost)$('err').textContent='';
  requestAnimationFrame(render);
 }
+// Set the town up without drawing it. Then the shaders compile while the surfaces come down. Surfaces
+// get four seconds: on a slow line play starts on their average colours, and they sharpen as they arrive.
+render(last);
+await sky;
+const {arrived}=window.neeram;
+await Promise.all([develop.warm?.(quality,arrived,20),
+ Promise.race([resolution(quality).catch(()=>{}),new Promise(done=>setTimeout(done,4000))])]);
+live=true;mask=taps=dx=dy=0;last=performance.now();
 render(last);
 if(window.neeram.load) $('saveButton').click();
 delete window.neeram;

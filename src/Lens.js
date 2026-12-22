@@ -177,5 +177,35 @@ export function lens(renderer,scene,camera,light){
  };
 
  render.ready=Promise.all([aa.areaTexture.image.decode(),aa.searchTexture.image.decode()]);
+ // Asked for together, shaders compile side by side while the page stays awake. Left to the first
+ // frame they compile one at a time and freeze it: over ten seconds on a first visit.
+ render.warm=async(quality,step,steps)=>{
+   const gl=renderer.getContext(),smooth=quality>0,limit=performance.now()+30000;
+   const until=async ready=>{while(!ready()&&performance.now()<limit)await new Promise(next=>setTimeout(next,16))};
+   renderer.setRenderTarget(film);renderer.compile(scene,camera);
+   // Shadow shaders, set up the way three.js draws each caster so that it finds these ready made.
+   const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+   const turned={[T.FrontSide]:T.BackSide,[T.BackSide]:T.FrontSide,[T.DoubleSide]:T.DoubleSide};
+   renderer.compile({traverseVisible:see=>scene.traverseVisible(see),traverse:see=>scene.traverse(o=>{
+     if(o.castShadow&&o.isMesh)for(const m of [o.material].flat())see(Object.create(o,{material:{value:o.customDepthMaterial??
+       Object.assign(depth,{side:m.shadowSide??turned[m.side],map:m.map??null,alphaMap:m.alphaMap??null,alphaTest:m.alphaTest})}}));
+   })},camera);
+   const flat=(part,material,target)=>{part.fsQuad.material=material;renderer.setRenderTarget(target);renderer.compile(part.fsQuad._mesh,camera)};
+   flat(grade,grade.material,smooth?composer.renderTarget1:null);
+   if(smooth){flat(aa,aa.materialEdges,aa.edgesRT);flat(aa,aa.materialWeights,aa.weightsRT);flat(aa,aa.materialBlend,null)}
+   renderer.setRenderTarget(null);
+   const list=[...renderer.info.programs];
+   let told=0;
+   await until(()=>{
+     const done=list.filter(program=>program.isReady()).length;
+     for(;told<Math.floor(steps*done/list.length);told++)step();
+     return done===list.length;
+   });
+   for(const program of list){program.getUniforms();program.getAttributes()}
+   // The graphics chip also prepares each shader the first time it draws, so draw one frame unseen.
+   render(quality,false,false);
+   const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
+   await until(()=>gl.getSyncParameter(fence,gl.SYNC_STATUS)!==gl.UNSIGNALED);
+ };
  return render;
 }

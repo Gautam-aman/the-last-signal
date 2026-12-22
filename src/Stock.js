@@ -1,51 +1,67 @@
 import * as T from 'three';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+// Each surface: its pictures, then the average colour and finish that stand in until they arrive.
 // The same texture objects stay bound when a quality change replaces their images.
-const sets={road:'asphalt_02',stone:'concrete_pavement_02',lime:'plastered_wall_03',paint:'peeling_painted_wall',iron:'rusty_metal_02',hide:'brown_leather',weave:'cotton_jersey',denim:'denim_fabric'};
-const hero=new Set(['road','hide','weave','denim']);
-const tiles={},loader=new T.ImageLoader();
+const sets={
+ road:['asphalt_02',0x5a5a55,0xb8c407],stone:['concrete_pavement_02',0x867b6f,0xeac802],
+ lime:['plastered_wall_03',0x897d72,0xfee800],paint:['peeling_painted_wall',0x966c5d,0xdbd603],
+ iron:['rusty_metal_02',0xac905a,0xc46c03],hide:['brown_leather',0x512d10,0xe0a90b],
+ weave:['cotton_jersey',0xc2ab9d,0xeacc06],denim:['denim_fabric',0x4e718e,0x95cf06]
+};
+const hero=new Set(['road','hide','weave','denim']),channels=['Diffuse','nor_gl','arm'],loader=new T.ImageLoader();
+const tiles=Object.fromEntries(Object.entries(sets).map(([kind,[,tone,finish]])=>[kind,[tone,0x8080ff,finish].map((flat,index)=>{
+ const dot=document.createElement('canvas'),c=dot.getContext('2d');dot.width=dot.height=2;
+ c.fillStyle='#'+flat.toString(16).padStart(6,'0');c.fillRect(0,0,2,2);
+ const texture=new T.Texture(dot);
+ if(!index)texture.colorSpace=T.SRGBColorSpace;
+ texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.needsUpdate=true;
+ return texture;
+})]));
 let generation=0, current=-1;
 export function maps(kind,normal=1,ao=0.72){
  const [color,n,arm]=tiles[kind];
  return {map:color,normalMap:n,normalScale:new T.Vector2(normal,normal),roughnessMap:arm,aoMap:arm,metalnessMap:arm,aoMapIntensity:ao};
 }
+// Low uses half-size pictures throughout. tools/small-textures.py makes the ones for plain surfaces.
 export async function resolution(q){
- const target=Math.max(q-1,0);
- if(target===current)return;
- current=target;
+ if(q===current)return;
+ current=q;
  const epoch=++generation;
  document.body.dataset.stock='loading';
- const jobs=[];
- for(const [kind,file] of Object.entries(sets)){
-  if(tiles[kind]&&!hero.has(kind))continue;
-  const prefix=hero.has(kind)?['small_','mid_',''][target]:'';
-  tiles[kind]??=['Diffuse','nor_gl','arm'].map((_,i)=>{
-    const texture=new T.Texture();
-    if(!i)texture.colorSpace=T.SRGBColorSpace;
-    texture.wrapS=texture.wrapT=T.RepeatWrapping;
-    return texture;
-  });
-  ['Diffuse','nor_gl','arm'].forEach((channel,index)=>jobs.push(async()=>{
-    const tex=tiles[kind][index];
-    const img=await window.steady(()=>loader.loadAsync(window.assetURL(prefix+file+'_'+channel+'.jpg')));
+ const jobs=[];let lost=0;
+ // Colours come first: they change the look the most.
+ channels.forEach((channel,index)=>{for(const [kind,[file]] of Object.entries(sets)){
+  const size=hero.has(kind)?['small_','small_','mid_',''][q]:q?'':'small_',tex=tiles[kind][index];
+  if(tex.userData.size===size)continue;
+  jobs.push(async()=>{
+    let img;
+    try{img=await window.steady(()=>loader.loadAsync(window.assetURL(size+file+'_'+channel+'.jpg')))}catch{lost++;return}
+    window.neeram?.arrived();
     if(epoch!==generation)return;
-    if(tex.image)tex.dispose();
-    tex.image=img;tex.anisotropy=[2,2,4,8][q];tex.needsUpdate=true;
-  }));
- }
+    tex.dispose();
+    tex.image=img;tex.userData.size=size;tex.anisotropy=[2,2,4,8][q];tex.needsUpdate=true;
+  });
+ }});
  async function work(){while(jobs.length&&epoch===generation)await jobs.shift()()}
  await Promise.all(Array.from({length:4},work));
- if(epoch===generation)document.body.dataset.stock='ready';
+ if(epoch!==generation)return;
+ if(lost){current=-1;throw Error('Some surfaces did not arrive')}
+ document.body.dataset.stock='ready';
 }
-export async function studioLight(renderer,scene,q){
- const pmrem=new T.PMREMGenerator(renderer);
- pmrem.compileEquirectangularShader();
- const [hdr]=await Promise.all([window.steady(()=>new RGBELoader().loadAsync(window.assetURL('sunset.hdr'))),resolution(q)]);
- const probe=pmrem.fromEquirectangular(hdr);
- scene.environment=probe.texture;
+// The sky lights the town and shows in wet roads and paint. High and Ultra take the full-size one.
+let probe,lit=-1;
+export async function studioLight(renderer,scene,q,again=false){
+ const tier=+(q>1);
+ if(tier<=lit&&!again)return;
+ const hdr=await window.steady(()=>new RGBELoader().loadAsync(window.assetURL((tier?'':'small_')+'sunset.hdr')));
+ window.neeram?.arrived();
+ const pmrem=new T.PMREMGenerator(renderer),next=pmrem.fromEquirectangular(hdr);
+ hdr.dispose();pmrem.dispose();
+ if(tier<lit&&!again){next.dispose();return}
+ scene.environment=next.texture;
  scene.environmentRotation.set(Math.PI/2,0,-.34,'ZXY');
  scene.environmentIntensity=.52;
- hdr.dispose();pmrem.dispose();
+ probe?.dispose();probe=next;lit=tier;
 }
 // Variable penumbra PCF. Four blocker estimates widen the kernel away from contact.
 export function softShadows(shader){
