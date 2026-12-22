@@ -26,6 +26,16 @@ Build 17 makes riding worth doing for its own sake: a faster motorbike with tric
 - In Chromium (WebGL 2), with the keyboard at full speed: got on, a close call, a 35 m wheelie, a paid dare, a banked run and a slide. In a stepped-clock build of the same code: jumps, the phone pages, the map, a full conversation, the radio, all 24 signals and the closing broadcast. A wheelie, a jump, the banners and a stray radio in compatibility mode. No console errors.
 - Controller support was driven with a simulated standard controller: walking, riding, every trick, talking, aiming, phone and map.
 - Loading was tested over a connection that cut 26 downloads off halfway. The game started. With one file that never arrives, it stops after 6 seconds with a clear message and a retry button. The single-file version from `standalone.py` starts with no downloads.
+- Start-up was timed on a first visit, with every shader compiled from scratch, on the same M2:
+
+  | From **Play game** to playing | Before | After |
+  |---|---|---|
+  | No network limit | 12.8 to 16.3 s | 6.3 to 6.9 s |
+  | 1 MB/s connection | 44 s | 15.5 s |
+  | Longest freeze | 11 to 13 s | 1.3 to 1.4 s |
+  | Second visit, no network limit | 2.1 s | 1.3 s |
+
+  Shaders now compile side by side behind the title screen instead of one at a time in the first frame. Low starts with half-size surfaces and sky, and hair, brows and lashes are WebP with exact transparency. On a slow connection play starts on each surface's average colour, and the pictures sharpen as they arrive. Compatibility mode, loading a saved game, all four picture levels and the single-file version were each started again after this change.
 - Memory was compared with Build 16.3 over six laps of the town. Both level off the same way.
 - Frame rate in a 1024 × 768 window at double density, on an 8 GB Apple M2:
 

@@ -34,6 +34,7 @@ Riding is now something to do for its own sake: ride with style, earn cash, expl
 - 🎮 **Controller support**, with rumble and on-screen button names
 - 🙋🏽 **A livelier street**: people hear you coming and leap clear. Brushing a wall scrapes you along it instead of stopping you dead
 - 📱 **On the phone**: your rank and best tricks, the broadcast so far, and **Bring my motorbike here**
+- 🚀 **Faster start**: a first visit on a 1 MB/s connection takes about 16 seconds, down from 44, and the page no longer freezes for 13 of them. The bar now shows real progress
 - 📶 **Steadier start**: if your connection drops while the game loads, it picks up where it left off instead of giving up
 
 ## What's new in Build 16.3 · Climbing and riding
@@ -174,7 +175,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 │   ├── Climbing.h     # Climbing onto ledges
 │   └── Rig.h          # The shared body plan that lets one move flow into another
 ├── tests/             # Node, Python and C++ test suites
-├── tools/             # Route-generation tool
+├── tools/             # Route generator, and small-textures.py for the lighter start-up pictures
 ├── serve.cjs          # Zero-dependency local server (127.0.0.1 only)
 ├── Play-Mac.command   # Double-click launcher for macOS
 ├── build-core.sh      # Rebuilds the WebAssembly modules with Zig
@@ -192,6 +193,8 @@ npm run build      # rebuilds site/game.js from src/
 sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 17 was built with 0.17.1)
 npm test           # runs the game-logic tests against the compiled module
 ```
+
+If you replace a character PNG, a surface picture or the sky in `site/assets/`, run `python3 tools/small-textures.py` afterwards (it needs Pillow and NumPy). It remakes the lighter copies the game starts with.
 
 ## Deploying
 
