@@ -1,4 +1,5 @@
 import {sprintRank} from './Jobs.js';
+import {song,chords,beats} from './Music.js';
 import {phone,clock} from './Phone.js';
 import {TOWN} from './Residents.js';
 import {contracts} from './Contracts.js';
@@ -8,7 +9,7 @@ export const arms=['Fists','Pistol','Carbine','SMG','Shotgun','Lathi'];
 const caches=[[-33400,33320,5],[6500,23100,3],[-15500,-22400,4]];
 const prices=[1800,8400,9600,7200,1300,3300,900,620,2600];
 export const shops=[['Radio Works · Garage',-480,-40500],['Inlet Motors',2410,-40500],['Harbour Arms',-2100,-40500],['Marigold Tailors',3740,-40500],['Kaveri Meals',-3400,-40500]];
-export function sandbox(w,a,scene,hero,reset){
+export function sandbox(w,a,scene,hero,reset,fun){
  const book=new Uint32Array(w.memory.buffer,w.wallet(),32);
  document.body.insertAdjacentHTML('beforeend','<aside id="pocket" hidden></aside>');
  $('hud').insertAdjacentHTML('beforeend','<div id="localTip" hidden></div>');
@@ -54,7 +55,7 @@ export function sandbox(w,a,scene,hero,reset){
    vehicles()
  }
  const work=contracts({book,a,w,menu,close,pane,notice});
- const handset=phone({menu,close,book,work,notice});
+ const handset=phone({menu,close,book,work,notice,w,fun});
  const jacket=hero.group.getObjectByName('Jacket');
  let outfit=-1;
  function vehicles(){
@@ -73,14 +74,26 @@ export function sandbox(w,a,scene,hero,reset){
    menu(shops[near][0],list,dealer?'Collect at the Radio Works garage.':'One vehicle out at a time. Buy at Inlet Motors, 29 m north.');
  }
  let audio,radio=0,beat=0;
- const station=['Off','Palm Court','Jetty FM','Night Freight'];
+ // Radio Neeram comes back on the air once every stray signal is found.
+ const station=['Off','Palm Court','Jetty FM','Night Freight','Radio Neeram'];
+ const bars=new Map();song.reduce((at,[semi,len])=>(bars.set(at,[semi,len]),at+len),0);
+ const whole=()=>(book[24]&0xffffff)===0xffffff;
+ function tone(type,f,peak,length,t=audio.currentTime){
+   const osc=audio.createOscillator(),gain=audio.createGain();osc.type=type;osc.frequency.value=f;
+   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(peak,t+.021);gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+   osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+length+.02);
+ }
  setInterval(()=>{
-   if($('soundSwitch').getAttribute('aria-pressed')==='true'||!radio||a[97]<0||a[25]||pane.hidden===false)return;
+   if($('soundSwitch').getAttribute('aria-pressed')==='true'||!radio||!a[10]||a[25]||pane.hidden===false)return;
+   if(radio===4){
+     // Two ticks to a beat, so the lullaby takes its time.
+     const at=beat++%(beats*2)/2,note=bars.get(at);
+     if(note){tone('sine',293.66*2**(note[0]/12),.05,.5+note[1]*.55);tone('sine',587.33*2**(note[0]/12),.013,.4)}
+     if(at%3===0)for(const n of chords[at/3])tone('triangle',146.83*2**(n/12),.011,1.5);
+     return;
+   }
    const tune=[[0,4,7,11,12,7,4,2],[0,7,10,12,14,10,7,3],[0,0,5,3,7,8,5,3]][radio-1];
-   const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
-   osc.type=radio===2?'sine':'triangle';osc.frequency.value=(radio===3?82.41:164.81)*2**((tune[beat++%8]+[0,5,3,-2][(beat>>3)%4])/12);
-   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.034,t+.021);gain.gain.exponentialRampToValueAtTime(.0001,t+.48);
-   osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+.5);
+   tone(radio===2?'sine':'triangle',(radio===3?82.41:164.81)*2**((tune[beat++%8]+[0,5,3,-2][(beat>>3)%4])/12),.034,.48);
  },228);
  addEventListener('keydown',e=>{
    if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -91,7 +104,7 @@ export function sandbox(w,a,scene,hero,reset){
    if(k==='ArrowUp'){stop();if(!e.repeat)handset.open(life);return}
    if(k==='KeyF'&&!e.repeat&&work.interact()){stop();return}
    if(k==='Tab'&&!a[10]&&!a[40]&&!a[41]){stop();if(!e.repeat)drawWheel();return}
-   if(k==='KeyN'&&a[97]>=0){stop();if(!e.repeat){audio??=new AudioContext();audio.resume();radio=(radio+1)%4;notice('Radio　'+station[radio])}return}
+   if(k==='KeyN'&&a[10]){stop();if(!e.repeat){audio??=new AudioContext();audio.resume();radio=(radio+1)%(whole()?5:4);beat=0;notice(radio===4?station[4]:'Radio　'+station[radio])}return}
    if(k==='KeyF'&&near>=0&&!a[29]&&!a[10]){stop();if(!e.repeat)shop()}
  },true);
  function tick(l,c){

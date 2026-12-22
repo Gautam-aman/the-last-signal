@@ -253,5 +253,5 @@ export function streetLife(wasm,scene,hero,surface,camera,a,clear){
    if(!level&&wanted)sound('alarm');
    previousShot=s[13];previousPatrol=s[14];level=wanted;
  }
- return {people,draw,args,s,stop};
+ return {people,draw,args,s,stop,aim(on){if(on!==right&&(on||!hold)){right=on;if(on)center()}}};
 }

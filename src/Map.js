@@ -6,7 +6,7 @@ const names=['Meera Radio Works','Fish landing','Lighthouse',"Dr. Nila’s clini
 const areas=['Market Lane','Fish Landing','Lighthouse Point','Clinic Road','Old Hospital','Railway Halt','Ferry Pier','Spice Market','Coconut Grove'];
 const gold='#ffca63',blue='#183637',cream='#fff5d6',aqua='#507b80';
 export function townMap(wasm,tap){
- const wallet=new Uint32Array(wasm.memory.buffer,wasm.wallet(),32);
+ const wallet=new Uint32Array(wasm.memory.buffer,wasm.wallet(),32),heard=new Float32Array(wasm.memory.buffer,wasm.thrills(),132);
  const arr=new Float32Array(wasm.memory.buffer,wasm.atlas(),20000*17).slice();
  let ptr=0;
  const coords=names.map(()=>[arr[ptr++],arr[ptr++]]);
@@ -128,6 +128,20 @@ export function townMap(wasm,tap){
   if(!a[39]){
     const [tx,ty]=pos([a[26],a[27]]);c.save();c.translate(tx,ty);c.rotate(Math.PI/4);c.fillStyle=gold;c.strokeStyle=blue;c.lineWidth=4;
     c.fillRect(-14,-14,28,28);c.strokeRect(-14,-14,28,28);c.restore();
+  }
+  // Ramps, pointing the way they throw you.
+  for(const [kind,rx,ry,,,,way] of lots)if(kind===25&&(open||Math.hypot(rx-x,ry-y)<12500)){
+    const [rampX,rampY]=pos([rx,ry]);
+    c.save();c.translate(rampX,rampY);c.rotate(way*Math.PI/2);c.lineJoin='round';
+    c.beginPath();for(const step of [0,13]){c.moveTo(-13,8-step);c.lineTo(0,-5-step);c.lineTo(13,8-step)}
+    c.strokeStyle=blue;c.lineWidth=open?9:10;c.stroke();c.strokeStyle='#ff9a3c';c.lineWidth=5;c.stroke();c.restore();
+  }
+  // Signals already found, and from halfway a rough idea of where to listen for the rest.
+  if(open)for(let i=0;i<24;i++){
+    const o=60+3*i,known=heard[o+2]<0;if(!known&&heard[9]<12)continue;
+    const [ux,uy]=pos([heard[o]+(known?0:2100*Math.sin(i*2.4)),heard[o+1]+(known?0:2100*Math.cos(i*2.4))]);
+    if(known){disc(ux,uy,8,'#a5e6da',blue);continue}
+    c.beginPath();c.arc(ux,uy,3600*scale,0,7);c.fillStyle='#1f8f8033';c.fill();c.setLineDash([7,7]);c.strokeStyle='#17665dbb';c.lineWidth=3;c.stroke();c.setLineDash([]);
   }
   if(life[3]){
     const [sx,sy]=pos([life[TOWN+9],life[TOWN+10]]);

@@ -6,6 +6,12 @@ import {automobiles} from './Automobiles.js';
 import {streetLife} from './Patrol.js';
 import {street} from './Street.js';
 import {cruiser} from "./Metalwork.js";
+import {thrills} from "./Thrills.js";
+import {signals,receiver,announcer} from "./Signals.js";
+import {ride} from "./RideSound.js";
+import {beds} from "./Soundscape.js";
+import {gamepad} from "./Gamepad.js";
+import {dust} from "./Dust.js";
 import {studioLight,resolution} from './Stock.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {character} from './Meera.js';
@@ -78,7 +84,10 @@ function write(mesh,i){
  mat.set(d[i+8]*d[i+5],-d[i+11]*d[i+6],d[i+14]*d[i+7],d[i+2],
         -d[i+9]*d[i+5],d[i+12]*d[i+6],-d[i+15]*d[i+7],-d[i+3],
         d[i+10]*d[i+5],-d[i+13]*d[i+6],d[i+16]*d[i+7],d[i+4],0,0,0,1);
- mesh.setMatrixAt(mesh.count,mat);mesh.setColorAt(mesh.count++,col.setHex(d[i+1]));
+ col.setHex(d[i+1]);
+ // Thin banner cloth lets the sky through, so it stays bright from the shaded side.
+ if(d[i+1]===0xcf2f10)col.multiplyScalar(2.1);
+ mesh.setMatrixAt(mesh.count,mat);mesh.setColorAt(mesh.count++,col);
 }
 const actors=[geo[0],geo[1],new T.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2)].map(g=>{
  const m=new T.InstancedMesh(g,material,320);m.frustumCulled=false;
@@ -205,6 +214,18 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('map').hidden)taps|=4096;
 addEventListener('keyup',e=>{mask&=~keys[e.code]});
 addEventListener('blur',()=>{drag=false;mask=taps=dx=dy=0});
 const surface=renderer.domElement;
+// Graphics memory can run out on the heavier presets. The game itself carries on, so say how
+// to keep it, and start one preset lower next time.
+surface.addEventListener('webglcontextlost',()=>{
+ try{localStorage.setItem('signal.graphics',String(Math.max(0,quality-1)))}catch{}
+ surface.style.visibility='hidden';$('err').dataset.lost='yes';
+ $('err').textContent='The picture stopped because graphics memory ran out. Press K to save, then reload the page. It will start one picture level lower.';
+});
+surface.addEventListener('webglcontextrestored',()=>{
+ surface.style.visibility='';delete $('err').dataset.lost;$('err').textContent='';
+ try{localStorage.setItem('signal.graphics',String(quality))}catch{}
+ studioLight(renderer,scene,quality);
+});
 surface.onwheel=e=>{if(hero.active()){e.preventDefault();hero.zoom(e.deltaY)}};
 surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);drag=true};
 surface.onpointerup=surface.onpointercancel=()=>drag=false;
@@ -213,16 +234,20 @@ $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():doc
 if(!document.fullscreenEnabled)$('expand').hidden=true;
 const controls=[
  [['WASD','Move'],['Shift','Run'],['Space','Climb'],['E','Ride'],['T','Talk'],['U','Punch'],['X','Draw'],['Tab','Gear'],['↑','Phone']],
- [['W / S','Throttle / reverse'],['A / D','Steer'],['Space','Brake'],['E','Get off'],['Tab','Gear'],['↑','Phone']]
+ [['W / S','Throttle / reverse'],['A / D','Steer'],['Shift','Wheelie'],['Space','Brake · slide'],['E','Get off'],['N','Radio'],['↑','Phone']]
 ];
 controls.push([['WASD','Move'],['Shift','Run'],['R','Back to stairs']]);
 controls.push([['Click','Fire'],['Right drag','Look'],['R','Reload'],['Z','Switch'],['X','Holster']]);
-controls.push([['W / S','Drive / reverse'],['A / D','Steer'],['Space','Brake'],['Shift','Horn'],['E','Exit']]);
+controls.push([['W / S','Drive / reverse'],['A / D','Steer'],['Space','Brake'],['Shift','Horn'],['E','Exit'],['N','Radio']]);
 const prompts=['','<b>Space</b> Climb ledge','<b>E</b> Get off','', 'Climbing…','Brake or find more space','<b>E</b> Ride motorbike','<b>E</b> Drive car','<b>E</b> Exit car','Stop and find a clear door','<b>E</b> Hail car','Car stopping · approach a door','<b>U</b> Punch'];
-const stats=new Float32Array(wasm.memory.buffer,wasm.statusData(),106);
-const townUI=sandbox(wasm,stats,scene,hero,()=>{mask=taps=dx=dy=0;drag=false});
+const stats=new Float32Array(wasm.memory.buffer,wasm.statusData(),116);
+const fun=thrills(wasm,stats),strays=signals(scene,fun,stats);
+beds.push((ctx,out)=>ride(ctx,out,fun),(ctx,out)=>receiver(ctx,out,fun));announcer(fun);
+const townUI=sandbox(wasm,stats,scene,hero,()=>{mask=taps=dx=dy=0;drag=false},fun);
 const streetGame=streetLife(wasm,scene,hero,surface,camera,stats,()=>{mask=taps=dx=dy=0;drag=false});
 const life=streetGame.s;
+const pad=gamepad(stats,life,fun,{look(x,y){dx+=x;dy+=y},aim:streetGame.aim}),smoke=safe?()=>{}:dust(scene,lighting.uniforms);
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const badge=document.createElement('div');
 badge.id='marque';badge.hidden=true;$('hud').append(badge);
 let oldKind=-1,oldNear=-1;
@@ -302,6 +327,7 @@ const story=missionView(wasm,bit=>{taps|=bit;});
 let last=performance.now(),oldPrompt=-1,mode=-1;
 const paused=storage(wasm,stats,()=>{mask=taps=dx=dy=0;drag=false;oldPrompt=-1;last=performance.now()});
 function render(now){
+ pad.read();
  if(townUI.open()||!qualityPane.hidden||paused()){streetGame.stop();last=now;requestAnimationFrame(render);return}
  if(studio.active()){streetGame.stop();
     last=now;
@@ -313,18 +339,21 @@ function render(now){
  }
  const elapsed=now-last;pace(elapsed);
  if(elapsed>0&&elapsed<300)lastFps=lastFps?.92*lastFps+.08*1000/elapsed:1000/elapsed;
- const n=wasm.update(Math.max((now-last)*.001,0),mask|taps,dx,dy,...streetGame.args(atmosphere));last=now;dx=dy=taps=0;
+ const n=wasm.update(Math.max((now-last)*.001,0),mask|taps|pad.bits(),dx,dy,...streetGame.args(atmosphere));last=now;dx=dy=taps=0;
  animate(n);wasm.statusData();wasm.walkers();
- const a=stats;positionBike(a);wasm.traffic();townUI.tick(life,fleet.buffer);guide.show(a,life,fleet.buffer);
+ const a=stats;positionBike(a);wasm.traffic();townUI.tick(life,fleet.buffer);fun.tick();guide.show(a,life,fleet.buffer);
  if(a[16]){streetGame.stop(); requestAnimationFrame(render);return; }
  refresh(a);
  $('radar').style.visibility=a[79]?'hidden':'';
  $('journal').style.display=a[79]?'none':'';
  $('area').textContent=a[79]?'Relay room':$('area').textContent;
  camera.position.set(a[0],-a[1],a[2]);camera.lookAt(a[3],-a[4],a[5]);hero.pose(a,camera,life[21]);
- const fov=a[100]?51+Math.min(13,a[7]*.0024):a[97]>=0?55+Math.min(7,a[7]*.0032):life[10]>=0?39:life[0]?(life[TOWN+14]?39:46):hero.active()?47:a[25]?57:50.6+Math.min(1,a[7]/1260)*7;
+ const fov=a[100]?51+Math.min(13,a[7]*.0024):a[97]>=0?55+Math.min(7,a[7]*.0032):life[10]>=0?39:life[0]?(life[TOWN+14]?39:46):hero.active()?47:a[25]?57:50.6+Math.min(1,a[7]/1260)*7+(a[10]?Math.max(0,Math.min(1,(a[7]-1260)/2100))*6:0);
  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
  if(a[10]&&!a[25]&&!hero.active())camera.rotateZ(a[95]*-.036);
+ // A knock or a heavy landing shakes the view, and flat out it trembles a little.
+ const shake=calm.matches||a[25]||hero.active()?0:a[110]*.02+(a[10]&&a[97]<0?Math.max(0,a[7]-2000)*7e-7:0);
+ if(shake>1e-5){const s=now*.001;camera.rotateX(shake*Math.sin(s*71)*Math.cos(s*23));camera.rotateY(shake*.8*Math.sin(s*59+1)*Math.cos(s*31));camera.rotateZ(shake*.9*Math.sin(s*47+2))}
  lighting.update(a,camera,safe?0:quality,atmosphere,life[TOWN],hero.active());streetGame.people(quality);fleet.sync(a,quality);
  // Rain soaks people in about ten seconds; they dry over half a minute.
  sunlight.value.set(lighting.sun.position.x-lighting.sun.target.position.x,lighting.sun.position.y-lighting.sun.target.position.y,lighting.sun.position.z-lighting.sun.target.position.z,0);
@@ -358,16 +387,16 @@ function render(now){
  const dial=$('dash').querySelector('svg');
  if(dial.dataset.kind!==String(kind?5:mode)){
    dial.dataset.kind=kind?5:mode;
-   dial.querySelectorAll('text').forEach((t,i)=>t.textContent=i*(kind&&kind<4?40:mode===4?20:10));
+   dial.querySelectorAll('text').forEach((t,i)=>t.textContent=i*(kind&&kind<4?40:20));
  }
  if(mode===1||mode===4){
     const kph=a[7]*.036;
     $('speed').textContent=(mode===4?(a[98]<-2?'R  ':a[7]<2?'P  ':'D  '):'')+Math.round(kph)+' km/h';
-    $('pointer').setAttribute('transform','rotate('+(Math.min(240,kph*(kind&&kind<4?1:mode===4?2:4))-120)+')');
+    $('pointer').setAttribute('transform','rotate('+(Math.min(240,kph*(kind&&kind<4?1:2))-120)+')');
  }
- camera.updateMatrixWorld();a[96]=+(!a[79]&&atmosphere===1);story(a,camera);streetGame.draw();develop(quality,hero.active()||!!a[25],a[79]&&a[92]<0);
+ camera.updateMatrixWorld();strays(camera);smoke(a,elapsed);pad.label();a[96]=+(!a[79]&&atmosphere===1);story(a,camera);streetGame.draw();develop(quality,hero.active()||!!a[25],a[79]&&a[92]<0);
  if(showStats)$('perf').textContent=(safe?'CPU · ':'')+['Low','Medium','High','Ultra'][quality]+' · '+Math.round(lastFps)+' FPS · '+Math.round(renderer.info.render.triangles/1000)+'k tris';
- $('err').textContent='';
+ if(!$('err').dataset.lost)$('err').textContent='';
  requestAnimationFrame(render);
 }
 render(last);

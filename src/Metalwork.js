@@ -64,7 +64,7 @@ export function cruiser(scene){
  const red=finish(0x8a110b,.21,.24,{emissive:0x771305,clearcoat:1});
  const amber=finish(0xe98122,.27,.1,{emissive:0x482108});
  const glass=finish(0xffecd0,.21,.35,{emissive:0xffda98});
- const root=new T.LOD(),wheels=[],forks=[],stands=[];
+ const root=new T.LOD(),wheels=[],forks=[],stands=[],tips=[];
  for(const detail of [true,false]){
    const {box,pipe,cable,add,group}=kit(),head=kit(),n=detail?44:18;
    const ring=(m,x,y,z,r,t,seg=n)=>add(m,new T.TorusGeometry(r,t,detail?12:7,seg).rotateX(Math.PI/2),x,y,z);
@@ -156,7 +156,9 @@ export function cruiser(scene){
    front0.add(front);front0.position.copy(stem).negate();fork.position.copy(stem);fork.add(front0);forks.push(fork);
    head.pipe(frame,[0,0,0],standDown.toArray(),1.15,8);head.pipe(frame,standDown.toArray(),[14,23,-25],1.9,8);
    const stand=head.group();stand.position.set(-2,13,30);stands.push(stand);
-   model.add(wheel,fork,stand);root.addLevel(model,detail?0:1390,.12);
+   // The nose lifts about the back tyre.
+   const tip=new T.Group();tip.position.x=-66;model.position.x=66;tip.add(model);tips.push(tip);
+   model.add(wheel,fork,stand);root.addLevel(tip,detail?0:1390,.12);
  }
  scene.add(root);
  let lastX,lastY;
@@ -164,7 +166,8 @@ export function cruiser(scene){
  return a=>{
    const x=a[19],y=-a[20],r=-a[93];
    root.visible=!a[79]&&Math.hypot(a[0]-x,-a[1]-y)<12500;
-   root.rotation.order='ZXY';root.rotation.set(a[103],0,r,'ZXY');root.position.set(x,y,0);
+   root.rotation.order='ZXY';root.rotation.set(a[103],0,r,'ZXY');root.position.set(x,y,a[106]);
+   for(const tip of tips)tip.rotation.y=-a[107];
    for(const fork of forks)fork.quaternion.setFromAxisAngle(rake,-a[104]);
    for(const stand of stands)stand.quaternion.slerpQuaternions(folded,out,a[105]);
    const roll=((x-lastX)*Math.cos(r)+(y-lastY)*Math.sin(r))/31.6;

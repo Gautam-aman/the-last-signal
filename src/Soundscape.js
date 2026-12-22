@@ -1,4 +1,7 @@
 // Continuous beds run separately from the radio cue player. No recorded samples.
+// Other parts of the game add their own sounds here: each takes the audio context and
+// the bus, and gives back a function to call every frame.
+export const beds=[];
 export function ambience(ctx){
  const ocean=ctx.createGain(),engine=ctx.createGain(),bus=ctx.createGain();
  ocean.gain.value=engine.gain.value=0;
@@ -60,19 +63,21 @@ export function ambience(ctx){
  exhaust.gain.value=0;voice.connect(resonance);resonance.connect(exhaust);exhaust.connect(bus);voice.start();
  const volume=()=>bus.gain.setTargetAtTime(document.hidden||silent?0:1,ctx.currentTime,.04);
  let silent=false;
+ const extra=beds.map(make=>make(ctx,bus));
  document.addEventListener('visibilitychange',volume);
  return {mute(m){silent=m;volume()},mix(a){
     const t=ctx.currentTime,rev=Math.min(1,a[7]/1440);
     const beach=Math.exp(-Math.abs(a[13]+42000)*.00026);
     drizzle.gain.setTargetAtTime(a[96]?.81:0,t,.32);
     ocean.gain.setTargetAtTime(a[79]?.006:(a[25]?.11:.28)*beach,t,.48);
-    const car=a[97]>=0,gear=Math.min(3,Math.floor(a[7]/575));
+    const gear=Math.min(3,Math.floor(a[7]/575));
     const kind=a[100],fraction=a[7]/Math.max(1,a[102]);
     const stage=Math.min(5,Math.floor(fraction*6)),rpm=.19+Math.min(.8,(fraction*6-stage)*.36+Math.min(.44,stage*.22));
     exhaust.gain.setTargetAtTime(kind&&!a[25]?(.009+rpm*.025):0,t,.065);
     voice.frequency.setTargetAtTime([1,205,364,265,195,155,310,340,122,168][kind]*rpm,t,.045);
     resonance.frequency.setTargetAtTime(420+rpm*[0,580,1260,890,470,410,810,960,275,320][kind],t,.085);
-    motor.frequency.setTargetAtTime(kind?[0,69,111,93,63,52,84,99,38,47][kind]*rpm+13:car?29+(a[7]/(1+gear*.58))*.062:22+rev*41+2*Math.sin(t*9),t,.13);
-    engine.gain.setTargetAtTime(a[10]&&!a[25]&&(a[97]>=0||a[105]<.4)?.038+rev*.056:0,t,.13);
+    motor.frequency.setTargetAtTime(kind?[0,69,111,93,63,52,84,99,38,47][kind]*rpm+13:29+(a[7]/(1+gear*.58))*.062,t,.13);
+    engine.gain.setTargetAtTime(a[97]>=0&&!a[25]?.038+rev*.056:0,t,.13);
+    extra.forEach(play=>play(a));
  }};
 }

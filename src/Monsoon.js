@@ -141,8 +141,12 @@ export function monsoon(scene,uniforms){
    const t=2.27+uniforms.time.value*.419;
    beam.rotation.order='ZXY';beam.rotation.z=t;beam.rotation.x=-.093;
    const car=a[97]>=0,px=car?a[12]:a[19],py=car?a[13]:a[20],lamp=car?a[8]:a[93],dirX=cos(lamp),dirY=-sin(lamp);
-   spot.position.set(px+(car?217:72)*dirX,-py+(car?217:72)*dirY,car?69:96);
-   spot.target.position.set(px+940*dirX,-py+940*dirY,-46);
+   // The motorbike's lamp rises and tips with it, turning about the rear axle.
+   const nose=car?0:a[107],lift=car?0:a[106],c=cos(nose),s=Math.sin(nose);
+   const out=car?217:-66+138*c-64*s,up=car?69:32+lift+138*s+64*c,dip=nose-.162;
+   spot.position.set(px+out*dirX,-py+out*dirY,up);
+   const far=car?940:out+868*cos(dip);
+   spot.target.position.set(px+far*dirX,-py+far*dirY,car?-46:up+868*Math.sin(dip));
    spot.intensity=a[10]&&!inside&&(car||a[105]<.4)?(car?2540000:1450000):0;
  }
  return {plant,update};

@@ -307,7 +307,7 @@ export function coast(scene){
     climate.update(a,quality,inside);
     scene.environmentIntensity=inside?.085:T.MathUtils.lerp(rain?.29:.49,.11,darkness);
     scene.fog.density=rain?.000089:dark?.000056:.000043;
-    uniforms.foot.value.set(a[12],-a[13],a[11]);uniforms.wheel.value.set(a[19],-a[20],inside?-999:0);
+    uniforms.foot.value.set(a[12],-a[13],a[11]);uniforms.wheel.value.set(a[19],-a[20],inside?-999:a[106]);
     water.visible=sky.visible=!inside;
     sky.position.copy(camera.position);
     const x=Math.round(a[3]/12)*12,y=-Math.round(a[4]/12)*12;
