@@ -37,7 +37,8 @@ title=title[:a]+"""  const urls = new Map();
   $('credits').href=window.assetURL('Credits.txt');
   $('credits').target='_blank';
 """ + title[b:]
-title=title.replace("await import('./game.js');","await startLocalGame();")
+assert 'await window.startGame();' in title
+title=title.replace('await window.startGame();','await startLocalGame();')
 js=text('game.js')
 assert '</script' not in js.lower()
 target=Path('../Play The Last Signal.html')

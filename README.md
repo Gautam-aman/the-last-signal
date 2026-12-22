@@ -34,6 +34,7 @@ Riding is now something to do for its own sake: ride with style, earn cash, expl
 - 🎮 **Controller support**, with rumble and on-screen button names
 - 🙋🏽 **A livelier street**: people hear you coming and leap clear. Brushing a wall scrapes you along it instead of stopping you dead
 - 📱 **On the phone**: your rank and best tricks, the broadcast so far, and **Bring my motorbike here**
+- 📶 **Steadier start**: if your connection drops while the game loads, it picks up where it left off instead of giving up
 
 ## What's new in Build 16.3 · Climbing and riding
 

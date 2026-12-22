@@ -25,6 +25,7 @@ Build 17 makes riding worth doing for its own sake: a faster motorbike with tric
 - `npm test` covers 37 passing checks, up from 36.
 - In Chromium (WebGL 2), with the keyboard at full speed: got on, a close call, a 35 m wheelie, a paid dare, a banked run and a slide. In a stepped-clock build of the same code: jumps, the phone pages, the map, a full conversation, the radio, all 24 signals and the closing broadcast. A wheelie, a jump, the banners and a stray radio in compatibility mode. No console errors.
 - Controller support was driven with a simulated standard controller: walking, riding, every trick, talking, aiming, phone and map.
+- Loading was tested over a connection that cut 26 downloads off halfway. The game started. With one file that never arrives, it stops after 6 seconds with a clear message and a retry button. The single-file version from `standalone.py` starts with no downloads.
 - Memory was compared with Build 16.3 over six laps of the town. Both level off the same way.
 - Frame rate in a 1024 × 768 window at double density, on an 8 GB Apple M2:
 

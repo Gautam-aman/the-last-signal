@@ -23,11 +23,31 @@
     $('progressBar').hidden = true;
     $('retry').hidden = false;
   }
+  // Connections drop. Try each file again a few times before giving up on the game.
+  window.steady = async get=> {
+    for(let tries=0;;tries++) {
+      try { return await get(); }
+      catch(error) {
+        if(error.final)throw error;
+        if(tries>3)throw Object.assign(error instanceof Error?error:Error('A file did not arrive'),{lost:true});
+        if($('starting')?.hidden===false)$('phase').textContent='The connection dropped. Trying again…';
+        await new Promise(resolve=>setTimeout(resolve,400*2**tries));
+      }
+    }
+  };
   window.assetURL = name=> './assets/'+name;
-  window.gameBytes = async name=> {
-     const response=await fetch(window.assetURL(name));
-     if(!response.ok)throw Error('Missing '+name);
+  const bytesAt = (url,name)=> window.steady(async()=> {
+     const response=await fetch(url);
+     if(!response.ok)throw Object.assign(Error('Missing '+name),{final:response.status<500});
      return new Uint8Array(await response.arrayBuffer());
+  });
+  window.gameBytes = name=> bytesAt(window.assetURL(name),name);
+  // Fetch the code first, so a dropped download is retried. An error inside the game is not.
+  window.startGame = async()=> {
+     await bytesAt('./game.js','game.js');
+     await window.steady(()=>import('./game.js').catch(error=> {
+       throw Object.assign(error,{final:!/dynamically imported|importing a module/i.test(error.message)});
+     }));
   };
   if (!window.embeddedGame && location.protocol === 'file:') {
     fail('Start the local server first. Open Play-Mac.command in the project folder, then visit http://localhost:3000/.');
@@ -60,24 +80,24 @@
       const [core,cast] = await Promise.all([
         binary('game.wasm'),
         Promise.all(Array.from({length:7},(_,i)=>binary(i+'-Meera.bin'))),
-        Promise.all(images.map(img=>new Promise((resolve,reject)=>{
+        Promise.all(images.map(img=>window.steady(()=>new Promise((resolve,reject)=>{
           img.onload=()=>{report();resolve()};
           img.onerror=()=>reject(Error('Could not load '+img.dataset.file));
           img.src=window.assetURL(img.dataset.file.slice(7));
-        })))
+        }))))
       ]);
       phase.textContent='Preparing the waterfront…';
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       document.body.append(fragment);
       window.neeram = {core,cast,load,compat:$('safeStart').checked};
-      await import('./game.js');
+      await window.startGame();
       $('progressBar').value = 100;
       root.remove();
       $('world').remove();
       document.body.classList.remove('at-title');
     } catch(error) {
       console.error(error);
-      fail('Could not start. '+(error.message||'Check the game files and try again.'));
+      fail('Could not start. '+(error.message||'Check the game files and try again.')+(error.lost?'. Check your connection, then try again.':''));
     }
   }
   $('begin').onclick=()=>launch(false);

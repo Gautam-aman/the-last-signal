@@ -27,7 +27,7 @@ export async function resolution(q){
   });
   ['Diffuse','nor_gl','arm'].forEach((channel,index)=>jobs.push(async()=>{
     const tex=tiles[kind][index];
-    const img=await loader.loadAsync(window.assetURL(prefix+file+'_'+channel+'.jpg'));
+    const img=await window.steady(()=>loader.loadAsync(window.assetURL(prefix+file+'_'+channel+'.jpg')));
     if(epoch!==generation)return;
     if(tex.image)tex.dispose();
     tex.image=img;tex.anisotropy=[2,2,4,8][q];tex.needsUpdate=true;
@@ -40,7 +40,7 @@ export async function resolution(q){
 export async function studioLight(renderer,scene,q){
  const pmrem=new T.PMREMGenerator(renderer);
  pmrem.compileEquirectangularShader();
- const [hdr]=await Promise.all([new RGBELoader().loadAsync(window.assetURL('sunset.hdr')),resolution(q)]);
+ const [hdr]=await Promise.all([window.steady(()=>new RGBELoader().loadAsync(window.assetURL('sunset.hdr'))),resolution(q)]);
  const probe=pmrem.fromEquirectangular(hdr);
  scene.environment=probe.texture;
  scene.environmentRotation.set(Math.PI/2,0,-.34,'ZXY');
