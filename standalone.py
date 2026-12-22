@@ -29,7 +29,7 @@ title=title[:a]+"""  const urls = new Map();
   window.gameBytes=async name=>bytes(name);
   window.assetURL=name=>{
     if(!urls.has(name)){
-     const type=name.endsWith('.jpg')?'image/jpeg':name.endsWith('.png')?'image/png':name.endsWith('.txt')?'text/plain;charset=utf-8':'application/octet-stream';
+     const type=name.endsWith('.jpg')?'image/jpeg':name.endsWith('.png')?'image/png':name.endsWith('.webp')?'image/webp':name.endsWith('.txt')?'text/plain;charset=utf-8':'application/octet-stream';
      urls.set(name,URL.createObjectURL(new Blob([bytes(name)],{type})));
     }
     return urls.get(name);
