@@ -128,7 +128,10 @@ export function streetLife(wasm,scene,hero,surface,camera,a,clear){
    line.visible=true;line.material.opacity=opacity;
    p.setXYZ(0,origin.x,origin.y,origin.z);p.setXYZ(1,end.x,end.y,end.z);p.needsUpdate=true;
  }
+ // Residents turn toward Meera over a few frames instead of snapping round.
+ let peopleTime=performance.now(),peopleFrame=0;
  function people(quality){
+   const now=performance.now(),dt=Math.min(.1,(now-peopleTime)/1000);peopleTime=now;peopleFrame++;
    for(const l of streaks)l.visible=false;
    hero.group.visible=hero.group.visible&&s[10]<0;
    distant.clear(a[14]*5);
@@ -172,7 +175,11 @@ export function streetLife(wasm,scene,hero,surface,camera,a,clear){
        actor.phone.rotation.z=react===3?1.57:0;
      }
      const fall=s[o+4]?Math.min(1,((police?9:32)-s[o+4])/.42):0;
-     g.position.set(x,y,1+fall*10);g.rotation.set(fall*.24,-fall*1.575+(s[o+6]<0?-.19*Math.sin(-s[o+6]*3.65):0),-s[o+2],'ZYX');
+     const want=-s[o+2];
+     if(actor.turned!==peopleFrame-1)actor.yaw=want;
+     else actor.yaw+=Math.atan2(Math.sin(want-actor.yaw),Math.cos(want-actor.yaw))*Math.min(1,dt*9);
+     actor.turned=peopleFrame;
+     g.position.set(x,y,1+fall*10);g.rotation.set(fall*.24,-fall*1.575+(s[o+6]<0?-.19*Math.sin(-s[o+6]*3.65):0),actor.yaw,'ZYX');
      if(react===2)g.rotation.y+=.33;
      const near=i===s[10]||i===s[9];
      // Residents glance at Meera when she passes close, and hold her eye in conversation.
