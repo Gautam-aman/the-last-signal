@@ -1,3 +1,44 @@
+# The Last Signal · Build 17 verification
+
+Build 17 makes riding worth doing for its own sake: a faster motorbike with tricks and ramps, runs that pay cash, dares, a reputation, and 24 stray signals to find. The rules are in `core/Thrills.inl` and the bike in `core/SignalMotion.h`. The page side is in `src/Thrills.js`, `Signals.js`, `RideSound.js`, `Music.js`, `Dust.js` and `Gamepad.js`. `game.wasm` was rebuilt with Zig 0.17.1; `software.wasm` was not rebuilt.
+
+## What plays differently
+
+- The motorbike reaches 86 km/h, up from 46, and 121 at the top reputation. It speeds up and brakes harder, and turns wider at speed.
+- **Shift** on the motorbike lifts the front wheel. **Space** while turning slides instead of only braking.
+- Walls and vehicles met at a shallow angle scrape the bike along. A square hit still stops it.
+- People leap clear of the motorbike. Hitting someone who has nowhere to go makes them stumble and costs speed and the run. Only hitting police brings trouble.
+- Ten ramps stand in open ground. A save made with Meera or the bike where a ramp now stands loads with them at its foot.
+- **N** works on the motorbike as well as in cars.
+- Saves are the same size. Reputation, dares, best tricks and signals use slots that older saves leave at zero, so those saves start at the first rank with nothing found.
+
+## Checks
+
+- New `tests/Thrills.cpp`, run by `npm test`, drives the real movement code:
+  - every ramp is ridden and landed without a crash, for jumps of 10 to 25 m
+  - every one of the 24 signals is reached: 12 on foot, 8 by climbing, 4 by jumping
+  - runs build, bank and are lost at the right moments; a close call pays and a clip does not
+  - all six ranks are reachable, each one is faster, and no two dares on screen are the same
+  - 56 rides straight at someone, up to 119 km/h, on the flat and in a landing zone: nobody is hit
+  - the phone brings the bike to a clear spot at every stop on the map
+  - saves with the bike, Meera or both in the way of each ramp still load
+- `npm test` covers 37 passing checks, up from 36.
+- In Chromium (WebGL 2), with the keyboard at full speed: got on, a close call, a 35 m wheelie, a paid dare, a banked run and a slide. In a stepped-clock build of the same code: jumps, the phone pages, the map, a full conversation, the radio, all 24 signals and the closing broadcast. A wheelie, a jump, the banners and a stray radio in compatibility mode. No console errors.
+- Controller support was driven with a simulated standard controller: walking, riding, every trick, talking, aiming, phone and map.
+- Memory was compared with Build 16.3 over six laps of the town. Both level off the same way.
+- Frame rate in a 1024 × 768 window at double density, on an 8 GB Apple M2:
+
+  | Picture level | Build 16.3 standing / riding | Build 17 standing / riding |
+  |---|---|---|
+  | Medium | not measured | 60 / 60 |
+  | High | 34 / 37 | 36 / 39 |
+
+## Limits of this pass
+
+No real controller was used. Sounds were checked by measuring them, not by ear. Only Chromium was tested. On an 8 GB computer, switching to Ultra on a high-density screen several times ran the browser out of graphics memory. The game now explains what happened, lets the player save, and starts one picture level lower next time.
+
+---
+
 # The Last Signal · Build 16.3 verification
 
 Build 16.3 replaces the climbing and riding animation and adds getting on and off the motorbike. The poses are in `core/Riding.h`, `core/Climbing.h` and `core/Rig.h`; the timing is in `core/SignalMotion.h`. The motorbike model gained steering bars and a side stand, its exhaust moved to the right, and the scooter model was reshaped so a rider fits it. `game.wasm` was rebuilt with Zig 0.17.1; `software.wasm` was not rebuilt. The save format is unchanged.

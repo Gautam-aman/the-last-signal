@@ -6,19 +6,34 @@
 
 An open-world mystery sandbox on the Indian coast, playable right in your browser.
 
-![Version](https://img.shields.io/badge/build-16.3%20Sandbox-c9a227)
+![Version](https://img.shields.io/badge/build-17%20Joyride-c9a227)
 ![WebGL 2](https://img.shields.io/badge/WebGL-2.0-990000?logo=webgl&logoColor=white)
 ![WebAssembly](https://img.shields.io/badge/WebAssembly-C%2B%2B17-654FF0?logo=webassembly&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-r171-000000?logo=threedotjs&logoColor=white)
 ![No install](https://img.shields.io/badge/install-none%20needed-2ea44f)
 
-![Meera on Market Lane at dusk, with the Build 16 HUD](docs/screenshot.jpg)
+![Meera in mid-air off a ramp by the lighthouse, hands off the bars](docs/screenshot.jpg)
 
 </div>
 
 ## About the game
 
-You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals and stay one step ahead of the police.
+You play as **Meera**, who runs Meera Radio Works in the coastal town of **Neeram**. Every night the whole town loses an hour, and she's the only one who notices. Follow the story and piece together what happens during the lost hour, or put it aside and live in the town: work jobs, buy cars, talk to the locals, throw your motorbike off a ramp and stay one step ahead of the police.
+
+## What's new in Build 17 · Joyride
+
+![A wheelie along the seafront, a jump over the coast road with hands off the bars, and a slide with tyre smoke](docs/tricks.gif)
+
+Riding is now something to do for its own sake: ride with style, earn cash, explore, and get a faster bike.
+
+- 🏍️ **A quicker motorbike**: 86 km/h from the start, up from 46, and about 120 once the town knows your name. It pulls **wheelies**, **slides** with smoke and skid marks, and flies off **10 timber ramps** flagged with red and white banners. Jumps run from 10 to 25 metres
+- 🔥 **Trick runs**: close calls, wheelies, slides, jumps, hands-free air and flat-out riding chain into one score. Ride clean for three seconds to bank it as cash. Crash and it's gone
+- 🎯 **Three dares at a time**, such as “Jump 12 m” or “Chat with 2 locals”. Each pays cash and builds a **reputation** with six ranks, and every rank makes the bike faster
+- 📻 **24 stray signals**: small radios hidden around town, up on ledges and hanging in the air past ramps. Follow the static by ear. Each one plays a line of a lost broadcast, and finding them all puts a station back on the air
+- 🔊 **New sound**: an engine with gears, wind, tyre squeal, landings, footsteps and small musical rewards, all made in code
+- 🎮 **Controller support**, with rumble and on-screen button names
+- 🙋🏽 **A livelier street**: people hear you coming and leap clear. Brushing a wall scrapes you along it instead of stopping you dead
+- 📱 **On the phone**: your rank and best tricks, the broadcast so far, and **Bring my motorbike here**
 
 ## What's new in Build 16.3 · Climbing and riding
 
@@ -118,6 +133,8 @@ If WebGL 2 isn't available, tick **Compatibility mode · No WebGL** on the title
 | Turn the camera | Drag, or `←` `→` |
 | Sprint / horn | `Shift` |
 | Jump, climb, brake | `Space` |
+| Motorbike: wheelie / hands off in mid-air | `Shift` |
+| Motorbike: slide | `Space` while turning |
 | Board, hail, exit a vehicle | `E` |
 | Force a driver out | `Shift` + `E` at the door |
 | Use a shop, job or story prompt | `F` |
@@ -127,9 +144,11 @@ If WebGL 2 isn't available, tick **Compatibility mode · No WebGL** on the title
 | Aim / fire | Hold right mouse / left click |
 | Punch / reload | `U` / `R` |
 | Cover / crouch | `Q` / `C` |
-| Car radio | `N` while driving |
+| Radio | `N` while riding or driving |
 | Phone / map / missions / saves | `↑` / `M` / `B` / `K` |
 | Picture quality / weather / photo mode | `G` / `P` / `O` |
+
+A standard controller works too: left stick to steer, right trigger to go, left trigger to slow and reverse, `A` to jump or slide, `RB` for a wheelie. The hints at the bottom of the screen switch to its buttons.
 
 New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job walkthroughs, shop locations and how the police work. **[docs/SETUP.md](docs/SETUP.md)** covers graphics presets, performance checks, moving saves between sites and deploying.
 
@@ -142,8 +161,13 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 │   ├── game.js        # Bundled renderer (built from src/)
 │   └── assets/        # game.wasm, software.wasm, characters, textures, HDR sky
 ├── src/               # Three.js renderer, HUD, phone, crowds, jobs, vehicles (JavaScript)
-│   └── Flesh.js       # Skin, eyes, hair, cloth and facial motion for every character
+│   ├── Flesh.js       # Skin, eyes, hair, cloth and facial motion for every character
+│   ├── Thrills.js     # Trick runs, dares, rank and captions on screen
+│   ├── Signals.js     # Stray radios, the lost broadcast and finding them by ear
+│   ├── RideSound.js   # Engine, wind, tyres, footsteps and reward chimes
+│   └── Gamepad.js     # Controller support
 ├── core/              # Game logic, story, traffic, weapons, police, jobs (C++17 → WebAssembly)
+│   ├── Thrills.inl    # Tricks, dares, reputation and stray signals
 │   ├── MeeraPose.h    # Walking, running, jumping and standing poses for every character
 │   ├── Riding.h       # Riding, and getting on and off the motorbike
 │   ├── Climbing.h     # Climbing onto ledges
@@ -164,7 +188,7 @@ New to Neeram? The **[player guide](docs/GUIDE.md)** has a five-minute tour, job
 ```bash
 npm install        # once, needs network access (esbuild + three)
 npm run build      # rebuilds site/game.js from src/
-sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 16.3 was built with 0.17.1)
+sh build-core.sh   # rebuilds the .wasm modules from core/ (needs Zig; 17 was built with 0.17.1)
 npm test           # runs the game-logic tests against the compiled module
 ```
 

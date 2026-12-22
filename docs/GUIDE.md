@@ -10,6 +10,24 @@ The game opens on Market Lane at 16:40. You can follow the gold radio objective 
 4. Return via **M → 1 → Enter**. From the workshop, the blue Varuna GT is about 11 metres north near the waterfront. Approach its side and press **E**. Stop and press **C** to try another unowned demonstration supercar.
 5. Use **↑ → Waypoints → Inlet Motors**. Leave the vehicle, press **F** within three metres of the pin, and buy a Cove hatch for ₹1,300. Set a pin for Radio Works garage. Press **F** there and choose the car. It appears in a clear space nearby. Return with your vehicle and step out close to the garage to store it. One personal vehicle can be out at once. Retrieving another returns the previous one to storage. Ownership survives loading. The current parking position, dents and traffic reset.
 
+## Riding for fun
+
+Get on the motorbike with **E** and hold **W**. It starts at 86 km/h flat out and gets faster as your reputation grows.
+
+- **Wheelie:** hold **Shift**. Let go to put the wheel down.
+- **Slide:** hold **Space** while turning. The tail steps out and the bike turns tighter. Let go to straighten up.
+- **Jump:** ride up a ramp. Ten of them stand around town under tall red and white banners, and the map marks each with an orange arrow.
+- **Hands off:** press **Shift** in mid-air and let go before you land. Landing with your hands up is a crash.
+- **Close call:** pass a vehicle within about a metre at speed without hitting it. Jumping over one counts for more.
+
+Tricks chain into a run, shown at the top of the screen. Switching between tricks raises the multiplier faster than repeating one, up to 8×. Ride for three seconds without a trick and the run is banked as cash. A crash loses it. Brushing a wall or a car at a shallow angle only scrapes you along it, and the run carries on.
+
+**Dares** sit under your objective, three at a time. Each pays cash and one point of reputation. There are thirteen kinds, and they grow with your rank. Not in the mood for one? Open **↑ → Dares and rank** and choose it to swap it. The six ranks run from New in town to Legend of the coast.
+
+**Stray signals** are 24 small radios left around town. When you are within about 65 metres, bars appear under your dares and you hear static. It clears, and comes from the right direction, as you get closer. Twelve stand on the ground, eight are up on ledges and four hang in the air past ramps. Each pays ₹150 and plays one line of a lost broadcast, kept under **↑ → Lost broadcast**. After twelve, the town map shows roughly where the rest are. Finding all of them pays ₹5,000 and brings back a radio station.
+
+Lost the bike? **↑ → Bring my motorbike here** parks it beside you, unless the police are after you or there is no room.
+
 ## Controls
 
 | Action | Input |
@@ -18,6 +36,8 @@ The game opens on Market Lane at 16:40. You can follow the gold radio objective 
 | Turn camera | Drag or left and right arrows |
 | Sprint or horn | Shift |
 | Jump, climb a suitable ledge, brake | Space |
+| Motorbike wheelie, or hands off in mid-air | Shift |
+| Motorbike slide | Space while turning |
 | Board, hail, exit | E |
 | Force driver out of stopped traffic | Shift + E at the door |
 | Use shop, job, object or story prompt | F |
@@ -28,11 +48,29 @@ The game opens on Market Lane at 16:40. You can follow the gold radio objective 
 | Punch, reload | U, R or L |
 | Take cover, crouch or switch demo supercar | Q, C |
 | Toggle minimal blood effects | Y or phone |
-| Car radio | N while driving |
+| Radio | N while riding or driving |
 | Map, choose stop, travel | M, 1–9, Enter |
 | Place or clear map pin | Space or C while map is open |
 | Phone, missions, saves | Up arrow, B, K |
 | Picture quality, weather, photo mode | G, P, O |
+
+With a standard controller:
+
+| Action | On foot | Riding or driving |
+|---|---|---|
+| Left stick | Move | Steer |
+| Right stick | Look | Look |
+| RT, LT | Punch or fire, aim | Go, slow and reverse |
+| A | Jump or climb | Slide or handbrake |
+| RB | Sprint | Wheelie |
+| Y | Get on or in | Get off or out |
+| X | Talk, or use what is nearby | Wheelie |
+| B | Crouch, or take cover while aiming | |
+| D-pad right, left, down | Draw, switch, reload | Radio (right) |
+| LB | | Horn, in cars |
+| Start or D-pad up, Back | Phone, map | Phone, map |
+
+In menus, use the D-pad to move, A to choose and B to go back.
 
 Press E near the motorbike and Meera walks round and gets on. Hold W and she rides off as soon as she is settled. She rests a foot on the ground when the bike stops.
 
@@ -54,7 +92,7 @@ The corner panel shows local time, cash, stance, armour, equipment and health. A
 
 G, D, A, O and F on the radar mark the garage, dealer, arms shop, outfitter and food counter. Use phone waypoints to find them. Look for B at the launch, P at Cape Road Fuels and M at the mill. Follow the waterfront road north beyond the old edge of town. Fuel consumption is off. The petrol station is scenery.
 
-Stop next to a car to board. Hail approaching traffic with E, then wait for the driver to stop. Holding Shift as you board occupied traffic forces the driver out. Hard impacts dent the body, disable rear lamps and cause smoke. Fire disables propulsion. Get out when stationary. N cycles three original music loops and silence.
+Stop next to a car to board. Hail approaching traffic with E, then wait for the driver to stop. Holding Shift as you board occupied traffic forces the driver out. Hard impacts dent the body, disable rear lamps and cause smoke. Fire disables propulsion. Get out when stationary. N cycles three original music loops and silence, on the motorbike too.
 
 Fists, pistol and carbine are available at the start. Buy the lathi, SMG, shotgun, armour and reserve ammunition at Harbour Arms. Three concealed pickups are near Coconut grove, the railway halt and Spice market. Walk over one to collect it. Approach a downed officer promptly to recover an SMG and rounds. Right-click to aim over the shoulder. The reticle follows a nearby eligible target. Mission characters are excluded from the street target list.
 
@@ -62,4 +100,4 @@ Witnesses react to violence. Reports shorten the response delay. The first star 
 
 ## Saving
 
-Press K, choose a slot, then S. Confirm overwrites with S again. Press L twice to restore a slot. Use Download current game for a portable .tls and Open backup followed by L to import one. Keep an independent copy of older saves. New saves include the original 80-byte story recording and a checksummed NS01 extension for a total of 216 bytes. Only the new version reads the extension. Original 80-byte saves receive default inventory and ₹4,200. Vehicle deeds, money, magazines, reserves, health, armour, jacket, collected caches, errands and town clock are saved. Street conversations, live pursuits, traffic and temporary minigame inputs are session state.
+Press K, choose a slot, then S. Confirm overwrites with S again. Press L twice to restore a slot. Use Download current game for a portable .tls and Open backup followed by L to import one. Keep an independent copy of older saves. New saves include the original 80-byte story recording and a checksummed NS01 extension for a total of 216 bytes. Only the new version reads the extension. Original 80-byte saves receive default inventory and ₹4,200. Vehicle deeds, money, magazines, reserves, health, armour, jacket, collected caches, errands, town clock, reputation, dares, best tricks and stray signals are saved. Street conversations, live pursuits, traffic and temporary minigame inputs are session state.
