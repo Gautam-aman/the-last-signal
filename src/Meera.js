@@ -8,6 +8,22 @@ const geometryCache=new Map(),reduced=new WeakMap();
 const cpu=()=>document.body.dataset.renderer==='cpu';
 // Iris colours, collarette then outer ring, chosen per person.
 const irises=[[0x6e4422,0x2e1b0d],[0x5f3a1c,0x26170c],[0x7a5428,0x3a2814],[0x4e3019,0x1f130a],[0x6a4a2a,0x3b2f22],[0x815a2c,0x3d2a16],[0x553420,0x231509]].map(p=>p.map(c=>new T.Color(c)));
+// Above the ankle the boot shaft follows the shin, not the foot, so it stays inside
+// the trouser leg when the toes point.
+function softAnkles(v,n){
+ for(let i=0;i<n;i++){
+   const o=i*16,shin=T.MathUtils.smoothstep(v[o+2],7.5,13);
+   if(!shin)continue;
+   for(let k=0;k<4;k++){
+     const j=Math.round(v[o+8+k]),w=v[o+12+k];
+     if(j!==5&&j!==11||!w)continue;
+     let free=-1;
+     for(let q=0;q<4;q++)if(Math.round(v[o+8+q])===j-1&&v[o+12+q]||free<0&&q!==k&&!v[o+12+q])free=q;
+     if(free<0)continue;
+     v[o+8+free]=j-1;v[o+12+free]+=w*shin;v[o+12+k]=w*(1-shin);
+   }
+ }
+}
 function distant(g,name){
  if(['Iris','Brow','Lash'].includes(name))return null;
  if(!reduced.has(g))reduced.set(g,reduce(g,name==='Jacket'?4.4:2.35));
@@ -53,6 +69,7 @@ export function character(wasm,scene,who=-1,poseId=who+1,officer=false){
    const v=new T.InterleavedBuffer(new Float32Array(bytes.buffer.slice(k,k+n*64)),16);k+=n*64;
    for(const [id,num,offset] of [['position',3,0],['normal',3,3],['uv',2,6],['skinIndex',4,8],['skinWeight',4,12]])
      g.setAttribute(id,new T.InterleavedBufferAttribute(v,num,offset));
+   if(name==='Boots')softAnkles(v.array,n);
    g.setIndex(new T.BufferAttribute(new Uint16Array(bytes.buffer,k,indexCount).slice(),1));k+=indexCount*2;
    // Blend the upper eyelids and lashes in bind space before skinning.
    const morph={lid:-1,jaw:-1,curl:-1,breath:-1,brow:-1};
