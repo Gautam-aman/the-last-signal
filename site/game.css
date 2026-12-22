@@ -18,6 +18,7 @@ footer{position:absolute;left:4vw;right:3vw;bottom:4vh;display:flex;gap:2vw;alig
 footer span{display:flex;align-items:center;gap:8px}
 #view{margin-left:auto}
 #err{position:absolute;top:40%;width:100%;padding:30px;text-align:center}
+#err[data-lost]{padding:30px max(30px,28vw);font-size:17px;line-height:1.5}body:has(#err[data-lost]){background:#0d171b}
 #radar{position:absolute;left:4vw;bottom:12vh;width:clamp(122px,14vw,204px);height:auto;border:2px solid #fff4da;border-radius:50%;box-shadow:0 2px 16px #0409155e;pointer-events:auto;cursor:pointer}
 #radar canvas{width:100%;display:block;border-radius:50%}
 #radar span{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:#122b33;color:#ffe9bf;padding:5px 12px;border-radius:14px;white-space:nowrap;font:700 11px monospace}

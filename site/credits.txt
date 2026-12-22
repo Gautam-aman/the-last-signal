@@ -274,3 +274,9 @@ The browser uses the road, pavement and wall textures in its 3D renderer. Both v
 - **Three.js 0.171.0** from [npm](https://www.npmjs.com/package/three/v/0.171.0) provides the WebGL renderer for the browser edition. MIT license, copyright 2010–2024 three.js authors. The full notice is in `THREE-LICENSE.txt` beside index.html.
 - Development tools used outside the game include [Zig 0.13.0](https://ziglang.org/) as the WebAssembly C++ compiler (MIT), [esbuild 0.24.2](https://esbuild.github.io/) as the bundle tool (MIT), GCC, Python, Playwright and Chromium for tests. No tool installations are included.
 - Cost of purchased assets and services for this stage is zero. Nothing here authorizes future spending.
+
+## Build 17 riding, sound and stray signals
+
+- **Everything added in Build 17** was written for this project: the ramps and banners, stray radios and lanterns, tyre smoke, skid marks, on-screen displays and controller support. No model, picture, font, recording or paid pack was added.
+- **All new sound** is made in code with Web Audio: the engine, wind, tyres, footsteps, static and chimes (`src/RideSound.js`, `src/Signals.js`). The lullaby is an original tune in the raga Mohanam (`src/Music.js`).
+- **The lost broadcast** is original writing. When the browser has an English voice installed, that voice reads each line. Nothing is sent over the network.

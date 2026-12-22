@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Last Signal | Neeram · Build 16</title>
+<title>The Last Signal | Neeram · Build 17</title>
 <meta name="description" content="A third-person mystery on the Indian coast. Follow Meera through the lost hour in Neeram.">
 <meta name="theme-color" content="#081722">
 <link rel="icon" href="./mark.svg">
@@ -49,11 +49,13 @@
    <div>Save or load <kbd>K</kbd></div><div>Picture quality <kbd>G</kbd></div>
    <div>Shoulder aim <kbd>RMB</kbd></div><div>Cover <kbd>Q</kbd></div>
    <div>Crouch or swap GT <kbd>C</kbd></div><div>Phone <kbd>↑</kbd></div>
-   <div>Pull driver out <kbd>Shift E</kbd></div><div>Car radio <kbd>N</kbd></div>
+   <div>Pull driver out <kbd>Shift E</kbd></div><div>Radio, on the road <kbd>N</kbd></div>
+   <div>Motorbike wheelie <kbd>Shift</kbd></div><div>Motorbike slide <kbd>Space A / D</kbd></div>
+   <div>Hands off in mid-air <kbd>Shift</kbd></div><div>Controller <kbd>Plug in and play</kbd></div>
    <div>Blood effects <kbd>Y</kbd></div><div>Switch firearm <kbd>Z</kbd></div>
    <div>Weather <kbd>P</kbd></div><div>Photo mode <kbd>O</kbd></div>
   </div>
-  <p>Use a keyboard and mouse or trackpad. Gold cars on the mini-map are supercars. Stop and press C to switch models. Press E beside a parked car or hail a passing one. Press T near a resident. Choose a numbered topic or type a question. Use F to ask again and Q to leave. While armed, point to aim and right-drag to turn. Evade patrols by breaking sight.</p>
+  <p>Red and white banners mark the ramps. Chain tricks to bank cash. Follow radio static to find stray signals. Gold cars on the mini-map are supercars. Stop and press C to switch models. Press E beside a parked car or hail a passing one. Press T near a resident. Choose a numbered topic or type a question. Use F to ask again and Q to leave. While armed, point to aim and right-drag to turn. Evade patrols by breaking sight.</p>
  </dialog>
 </div>
 <template id="world">
@@ -158,7 +160,7 @@
 <div id="actions"><button id="mark"><b>Space</b> Set pin</button><button id="go"><b>Enter</b> Travel</button></div>
 <button id="clear">C &nbsp; Clear pin</button>
 </aside>
-<figure><canvas id="atlas" width="1300" height="1300"></canvas><figcaption><span>▲ You &nbsp; ◇ Bike &nbsp; ◆ Mission</span><span>1–9 Select &nbsp; M Close</span></figcaption></figure>
+<figure><canvas id="atlas" width="1300" height="1300"></canvas><figcaption><span>▲ You &nbsp; ◇ Bike &nbsp; ◆ Mission &nbsp; ⌃ Ramp &nbsp; ● Signal found</span><span>1–9 Select &nbsp; M Close</span></figcaption></figure>
 <button id="exit" title="Close map" aria-label="Close map">×</button></div>
 <section id="photo" hidden aria-label="Photo mode">
 <div class="gridlines"></div>
